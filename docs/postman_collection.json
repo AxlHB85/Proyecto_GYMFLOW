@@ -1,0 +1,20 @@
+{
+  "info": { "name": "GymFlow API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "item": [
+    {
+      "name": "Login",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "http://localhost:9090/api/auth/login",
+        "body": { "mode": "raw", "raw": "{\"username\":\"socio1\",\"password\":\"password\"}" }
+      }
+    },
+    { "name": "Health", "request": { "method": "GET", "url": "http://localhost:9090/health" } },
+    { "name": "Clases", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "http://localhost:9090/api/classes?page=1&pageSize=10" } },
+    { "name": "Reservas", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "http://localhost:9090/api/reservations",
+        "body": { "mode": "raw", "raw": "{\"member_id\":1,\"class_id\":2}" }
+      }
+    }
+  ],
+  "variable": [{ "key": "token", "value": "" }]
+}
