@@ -1,0 +1,65 @@
+services:
+  db:
+    image: mysql:9.7
+    container_name: gymflow_db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-this-local-password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-gymflow}
+      MYSQL_USER: ${MYSQL_USER:-gymflow}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-this-local-password}
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d:ro
+      - gymflow_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-change-this-local-password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  webdatos:
+    container_name: gymflow_data
+    build:
+      context: ./Data
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-gymflow}
+      DB_USER: ${MYSQL_USER:-gymflow}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-change-this-local-password}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-secret-of-at-least-32-characters}
+    ports:
+      - "${DATA_API_PORT:-8080}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  webnegocio:
+    container_name: gymflow_business
+    build:
+      context: ./Business
+      dockerfile: Dockerfile
+    environment:
+      DATA_API_URL: http://webdatos
+      DATA_API_TIMEOUT: ${DATA_API_TIMEOUT:-5}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-secret-of-at-least-32-characters}
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://localhost}"
+    ports:
+      - "${BUSINESS_API_PORT:-9090}:80"
+    depends_on:
+      - webdatos
+
+  web:
+    container_name: gymflow_web
+    build:
+      context: ./Presentation
+      dockerfile: Dockerfile
+    ports:
+      - "${WEB_PORT:-4200}:80"
+    depends_on:
+      - webnegocio
+
+volumes:
+  gymflow_mysql:

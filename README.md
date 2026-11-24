@@ -1,28 +1,57 @@
 # GymFlow
 
-Sistema de gestión para gimnasios, inspirado en la arquitectura y convenciones del proyecto de referencia CitasMedicas.
+GymFlow es un sistema web de gestión de gimnasios inspirado en CitasMedicas. Adapta el flujo de citas a reservas de clases y mantiene una arquitectura en tres capas.
 
-## Arquitectura prevista
+## Stack
 
-- **Business:** API de negocio PHP con Slim, equivalente a la capa de negocio de CitasMedicas.
-- **Data:** API de datos PHP con Slim, Eloquent y MySQL.
-- **Presentation:** aplicación web Angular standalone. Capacitor será integrado en esta aplicación para la versión móvil.
-- **database:** scripts de esquema y datos iniciales.
-- **docs:** documentación técnica y de usuario.
+- PHP 8.5, Slim 4, PHP-DI
+- Eloquent 12 y MySQL 9.7
+- Angular 22 y RxJS Signals
+- Capacitor 8
+- Docker Compose y nginx
 
-El modelo de citas se adaptará a reservas de clases; pacientes a socios; médicos a entrenadores; y especialidades a disciplinas. Los nombres de código se mantendrán en inglés y los textos de interfaz en español.
+## Inicio rápido
 
-## Stack de referencia
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+```
 
-PHP 8.5, Slim 4, PHP-DI, Eloquent 12, MySQL 9.7, Angular 22, pnpm 12.9.1 y Capacitor 8. Se sigue el stack encontrado en CitasMedicas en lugar de la alternativa ASP.NET Core/SQL Server sugerida inicialmente.
+URLs:
 
-## Estado
+- Web: http://localhost:4200
+- API Business: http://localhost:9090
+- API Data: http://localhost:8080
+- MySQL: localhost:3307
 
-Estructura inicial creada. La base de datos, APIs, interfaz, pruebas, contenedores y documentación se incorporarán en las fases siguientes.
+## Credenciales
 
-## Configuración
+- `admin` / `password`
+- `entrenador1` / `password`
+- `socio1` / `password`
 
-1. Copiar `.env.example` a `.env`.
-2. Reemplazar los valores de ejemplo por valores locales seguros antes de iniciar servicios.
+## Construcción local
 
-Las instrucciones completas para instalación, Docker, pruebas y credenciales de demostración se agregarán al finalizar las fases correspondientes.
+```powershell
+docker compose build
+docker compose up -d
+```
+
+Angular puede compilarse dentro de su Dockerfile con Node 24.
+
+## Pruebas
+
+```powershell
+docker compose exec webnegocio php --version
+docker compose build web webdatos webnegocio
+```
+
+Las pruebas estructurales del front-end se ubican junto a los componentes.
+
+## Documentación
+
+- [Documento técnico](docs/documento_tecnico.md)
+- [Modelo ER](docs/diagrama_er.md)
+- [Manual de usuario](docs/manual_usuario.md)
+- [Colección Postman](docs/postman_collection.json)
+- [App móvil](mobile-app/README.md)
