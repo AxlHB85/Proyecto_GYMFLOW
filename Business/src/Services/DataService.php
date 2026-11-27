@@ -7,7 +7,12 @@ use Psr\Http\Message\ResponseInterface;
 class DataService {
     private Client $client;
     public function __construct(string $baseUrl) {
-        $this->client = new Client(['base_uri' => rtrim($baseUrl, '/') . '/', 'timeout' => 5]);
+        $this->client = new Client([
+            'base_uri' => rtrim($baseUrl, '/') . '/',
+            'timeout' => (float) ($_ENV['DATA_API_TIMEOUT'] ?? 5),
+            'http_errors' => false,
+            'headers' => ['X-GymFlow-Internal-Token' => $_ENV['DATA_API_TOKEN'] ?? 'replace-with-a-random-internal-token'],
+        ]);
     }
     public function get(string $path): ResponseInterface {
         return $this->client->get($path);

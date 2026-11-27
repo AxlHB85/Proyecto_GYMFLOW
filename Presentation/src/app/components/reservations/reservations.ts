@@ -7,21 +7,26 @@ import { ApiService } from '../../shared/services/api.service';
     <section class="page">
       <h1>Reservas de clases</h1>
       @if (message()) { <p role="status">{{ message() }}</p> }
-      <table>
-        <thead><tr><th>ID</th><th>Socio</th><th>Clase</th><th>Estado</th><th>Acción</th></tr></thead>
-        <tbody>
-          @for (item of reservations(); track item.id) {
-            <tr>
-              <td>{{ item.id }}</td><td>{{ item.member_id }}</td><td>{{ item.class_id }}</td>
-              <td>{{ item.reservation_status }}</td>
-              <td><button type="button" (click)="cancel(item.id)">Cancelar</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Socio</th><th>Clase</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            @for (item of reservations(); track item.id) {
+              <tr>
+                <td>{{ item.id }}</td><td>{{ item.member_id }}</td><td>{{ item.class_id }}</td>
+                <td>{{ item.reservation_status }}</td>
+                <td><button class="cancel-button" type="button" (click)="cancel(item.id)">Cancelar</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   `,
-  styles: [`.page{padding:24px}table{width:100%;background:white;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}button{color:#a94442}`]
+  styles: [`
+    .cancel-button { color: #ff9999 !important; }
+    .cancel-button:hover { border-color: #ff9999 !important; background: rgba(255,119,119,.08) !important; }
+  `]
 })
 export class Reservations implements OnInit {
   private api = inject(ApiService);

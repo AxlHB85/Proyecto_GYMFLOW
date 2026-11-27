@@ -29,6 +29,7 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-gymflow}
       DB_USER: ${MYSQL_USER:-gymflow}
       DB_PASSWORD: ${MYSQL_PASSWORD:-change-this-local-password}
+      DATA_API_TOKEN: ${DATA_API_TOKEN:-replace-with-a-random-internal-token}
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-secret-of-at-least-32-characters}
     ports:
       - "${DATA_API_PORT:-8080}:80"
@@ -44,6 +45,7 @@ services:
     environment:
       DATA_API_URL: http://webdatos
       DATA_API_TIMEOUT: ${DATA_API_TIMEOUT:-5}
+      DATA_API_TOKEN: ${DATA_API_TOKEN:-replace-with-a-random-internal-token}
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-random-secret-of-at-least-32-characters}
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://localhost}"
     ports:

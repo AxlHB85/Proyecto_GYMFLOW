@@ -32,6 +32,10 @@ $app->group('/api', function (RouteCollectorProxy $api) {
 
     foreach (['members', 'trainers', 'plans', 'memberships', 'classes', 'payments', 'attendances', 'users'] as $resource) {
         $api->get("/{$resource}[/{id:[0-9]+}]", function (Request $request, Response $response, array $args) use ($resource) {
+            $restricted = ['members', 'memberships', 'payments', 'attendances', 'users'];
+            if (in_array($resource, $restricted, true) && !roleAllowed($request, ['Admin', 'admin'])) {
+                return forbidden($response);
+            }
             $dataService = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class);
             $path = 'api/' . $resource . (isset($args['id']) ? '/' . $args['id'] : '');
             $query = $request->getUri()->getQuery();
@@ -45,6 +49,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
     }
     foreach (['members', 'trainers', 'plans', 'memberships', 'classes', 'payments', 'attendances', 'users'] as $resource) {
         $api->post("/{$resource}", function (Request $request, Response $response) use ($resource) {
+            if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
             $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
                 ->post('api/' . $resource, (array) $request->getParsedBody());
             $payload = json_decode((string) $upstream->getBody(), true);
@@ -52,6 +57,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
                 $payload['message'] ?? 'Registro procesado', $payload['data'] ?? null, $payload['errors'] ?? null);
         });
         $api->put("/{$resource}/{id:[0-9]+}", function (Request $request, Response $response, array $args) use ($resource) {
+            if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
             $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
                 ->put('api/' . $resource . '/' . $args['id'], (array) $request->getParsedBody());
             $payload = json_decode((string) $upstream->getBody(), true);
@@ -59,6 +65,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
                 $payload['message'] ?? 'Registro actualizado', $payload['data'] ?? null, $payload['errors'] ?? null);
         });
         $api->delete("/{$resource}/{id:[0-9]+}", function (Request $request, Response $response, array $args) use ($resource) {
+            if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
             $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
                 ->delete('api/' . $resource . '/' . $args['id']);
             $payload = json_decode((string) $upstream->getBody(), true);
@@ -68,6 +75,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
     }
 
     $api->post('/reservations', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Admin', 'admin', 'Member', 'member'])) return forbidden($response);
         $body = $request->getParsedBody();
         $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->post('api/reservations', (array) $body);
         $payload = json_decode((string) $upstream->getBody(), true);
@@ -77,6 +85,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
     });
 
     $api->get('/reservations[/{id:[0-9]+}]', function (Request $request, Response $response, array $args) {
+        if (!roleAllowed($request, ['Admin', 'admin', 'Member', 'member', 'Trainer', 'trainer'])) return forbidden($response);
         $path = 'api/reservations' . (isset($args['id']) ? '/' . $args['id'] : '');
         $query = $request->getUri()->getQuery();
         if ($query !== '') $path .= '?' . $query;
@@ -87,6 +96,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
             $payload['errors'] ?? null, $payload['pagination'] ?? null);
     });
     $api->put('/reservations/{id:[0-9]+}', function (Request $request, Response $response, array $args) {
+        if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
         $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
             ->put('api/reservations/' . $args['id'], (array) $request->getParsedBody());
         $payload = json_decode((string) $upstream->getBody(), true);
@@ -96,6 +106,7 @@ $app->group('/api', function (RouteCollectorProxy $api) {
 
     foreach (['reservations', 'revenue', 'occupancy', 'memberships'] as $report) {
         $api->get("/reports/{$report}", function (Request $request, Response $response) use ($report) {
+            if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
             $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
                 ->get('api/reports/' . $report);
             $payload = json_decode((string) $upstream->getBody(), true);
@@ -103,7 +114,138 @@ $app->group('/api', function (RouteCollectorProxy $api) {
                 $payload['message'] ?? 'Reporte obtenido', $payload['data'] ?? null);
         });
     }
+
+    $api->post('/accounts', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
+            ->post('api/accounts', (array) $request->getParsedBody());
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Cuenta procesada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+
+    $api->post('/memberships/renew', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
+            ->post('api/memberships/renew', (array) $request->getParsedBody());
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Membresía renovada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+
+    $api->put('/users/{id:[0-9]+}/role', function (Request $request, Response $response, array $args) {
+        if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
+        if ((int) $args['id'] === (int) $request->getAttribute('user_id')) {
+            return businessJson($response, 409, false, 'No puedes cambiar el rol de tu propia cuenta', null,
+                ['role' => 'Solicita a otro administrador que actualice tu rol']);
+        }
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)
+            ->put('api/users/' . $args['id'] . '/role', (array) $request->getParsedBody());
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Rol actualizado', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+
+    $api->get('/members/search', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Admin', 'admin'])) return forbidden($response);
+        $query = $request->getUri()->getQuery();
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get('api/members/search?' . $query);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Búsqueda completada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+
+    $api->get('/trainer/clients', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $query = http_build_query(['user_id' => $request->getAttribute('user_id')]);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get('api/trainer/clients?' . $query);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Clientes obtenidos', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->post('/trainer/clients', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $body = (array) $request->getParsedBody();
+        $body['user_id'] = $request->getAttribute('user_id');
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->post('api/trainer/clients', $body);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Cliente asignado', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->get('/trainer/clients/{id:[0-9]+}/measurements', function (Request $request, Response $response, array $args) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $query = http_build_query(['user_id' => $request->getAttribute('user_id')]);
+        $path = 'api/trainer/clients/' . $args['id'] . '/measurements?' . $query;
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get($path);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Mediciones obtenidas', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->get('/trainer/member-search', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $query = $request->getQueryParams();
+        $path = 'api/trainer/member-search?' . http_build_query([
+            'user_id' => $request->getAttribute('user_id'),
+            'q' => $query['q'] ?? '',
+        ]);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get($path);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Búsqueda completada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->get('/trainer/assignments', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $query = http_build_query(['user_id' => $request->getAttribute('user_id'), 'date' => $request->getQueryParams()['date'] ?? date('Y-m-d')]);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get('api/trainer/assignments?' . $query);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Asignaciones obtenidas', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->post('/trainer/assignments', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Trainer', 'trainer'])) return forbidden($response);
+        $body = (array) $request->getParsedBody();
+        $body['user_id'] = $request->getAttribute('user_id');
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->post('api/trainer/assignments', $body);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Asignación guardada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+
+    $api->get('/me/overview', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Member', 'member'])) return forbidden($response);
+        $query = http_build_query(['user_id' => $request->getAttribute('user_id')]);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get('api/me/overview?' . $query);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Resumen obtenido', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->get('/me/measurements', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Member', 'member'])) return forbidden($response);
+        $query = http_build_query(['user_id' => $request->getAttribute('user_id')]);
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->get('api/me/measurements?' . $query);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Mediciones obtenidas', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
+    $api->post('/me/measurements', function (Request $request, Response $response) {
+        if (!roleAllowed($request, ['Member', 'member'])) return forbidden($response);
+        $body = (array) $request->getParsedBody();
+        $body['user_id'] = $request->getAttribute('user_id');
+        $upstream = $GLOBALS['gymflow_app']->getContainer()->get(DataService::class)->post('api/me/measurements', $body);
+        $payload = json_decode((string) $upstream->getBody(), true);
+        return businessJson($response, $upstream->getStatusCode(), $payload['success'] ?? false,
+            $payload['message'] ?? 'Medición guardada', $payload['data'] ?? null, $payload['errors'] ?? null);
+    });
 });
+
+function roleAllowed(Request $request, array $allowed): bool {
+    return in_array((string) $request->getAttribute('user_role'), $allowed, true);
+}
+
+function forbidden(Response $response): Response {
+    return businessJson($response, 403, false, 'No tienes permiso para realizar esta acción', null,
+        ['authorization' => 'Acceso restringido según el rol']);
+}
 
 function businessJson(Response $response, int $status, bool $success, string $message,
                        mixed $data = null, mixed $errors = null, mixed $pagination = null): Response {

@@ -1,18 +1,18 @@
 # Estado del proyecto y plan de continuación
 
-**Actualizado:** 24 de noviembre de 2026  
-**Resumen:** versión inicial construida y desplegada localmente con Docker. Aún no representa el cierre de todos los requerimientos del proyecto final.
+**Actualizado:** 27 de noviembre de 2026
+**Resumen:** versión local con administración de membresías, roles y portales de entrenador/socio; quedan pendientes otras funciones del proyecto final.
 
 ## 1. Qué está listo
 
 | Área | Estado | Explicación |
 |---|---|---|
 | Análisis de referencia | Hecho | Se revisó `C:\CitasMedicas`; se conservó el stack Slim/PHP, Angular, MySQL y separación Business/Data. |
-| Base SQL | Base implementada | Tablas de usuarios/roles, socios, entrenadores, planes, membresías, clases, reservas, pagos y asistencias; restricciones e índices iniciales. |
+| Base SQL | Implementada | Además del esquema inicial, `04_training_portal.sql` agrega relaciones entrenador-socio, mediciones y asignaciones diarias de rutina/alimentación. |
 | Datos demo | Implementado | Roles, tres cuentas, un entrenador, un socio, planes, clases, membresía, reserva y pago. |
-| API Data | Base operativa | Conexión Eloquent, lecturas paginadas, CRUD genérico inicial, autenticación de credenciales, reglas iniciales de reserva y cuatro reportes. |
-| API Business | Base operativa | Proxy HTTP a Data, login con JWT, validación de token en rutas protegidas, CORS y respuestas JSON. |
-| Web Angular | Base ejecutable | Login, guard, interceptor, Dashboard, listados de clases/socios/reservas y pantalla de reportes/CSV. |
+| API Data | Operativa | Altas de cuenta y membresía, búsqueda de socios, renovación por duración de plan, asignaciones y mediciones. Las solicitudes requieren una credencial interna de Business. |
+| API Business | Operativa | Emite JWT y aplica permisos Admin/Trainer/Member en rutas; transmite identidad verificada a Data para operaciones personales. |
+| Web Angular | Operativa para estas funciones | Administración/recepción busca vencimientos, crea cuentas y selecciona roles; entrenadores gestionan clientes y planes; socios consultan su día, entrenadores, membresía y progreso. |
 | Docker | Operativo local | MySQL, Data, Business y Web; volumen persistente y healthcheck de MySQL. |
 | Documentación | En progreso | README, documento técnico, manual, modelo ER, Postman y este estado. |
 | App móvil | Solo preparación | Configuración Capacitor y dependencias declaradas; no hay flujos móviles funcionales. |
@@ -26,6 +26,7 @@
 - `GET /health` respondió correctamente tanto en Business como en Data.
 - La web respondió HTTP 200.
 - El login demo de `socio1` produjo respuesta correcta y JWT.
+- La compilación de Angular 22 y la construcción de las dos imágenes PHP se completaron con Docker.
 
 Estas son comprobaciones de construcción y humo. Todavía no hay cobertura unitaria/integración suficiente para afirmar que todos los módulos cumplen la rúbrica.
 
@@ -33,8 +34,7 @@ Estas son comprobaciones de construcción y humo. Todavía no hay cobertura unit
 
 ### Prioridad 1 — Corrección y seguridad de reglas
 
-- Aplicar autorización real por rol y validar que Socio solo acceda a sus propios datos.
-- No exponer Data fuera de la red privada en ambientes publicados.
+- Limitar la publicación del puerto de Data a la red privada al preparar un despliegue; sus rutas ya exigen una credencial interna.
 - Unificar el manejo de errores de Business cuando Data devuelve 4xx/5xx.
 - Incorporar validación de entradas y respuestas específicas por entidad.
 - Ajustar reserva/cancelación para mantener el contador de cupos correcto bajo concurrencia.
@@ -43,9 +43,9 @@ Estas son comprobaciones de construcción y humo. Todavía no hay cobertura unit
 
 ### Prioridad 2 — Completar funciones de producto
 
-- Formularios web para crear/editar/eliminar socios, clases, entrenadores, planes, membresías, pagos y usuarios.
+- Formularios web para editar clases, planes, pagos y asistencias.
 - Formulario para buscar clases y crear reserva desde la web.
-- Flujos de entrenador para agenda y asistencia; flujo de socio para sus propias reservas y membresía.
+- Flujos de entrenador para agenda y asistencia; flujo de socio para sus propias reservas.
 - Búsqueda y filtros de listas, metadatos de paginación en la interfaz.
 - Filtros de período, gráficos y exportaciones más completas en reportes.
 - CRUD y estado visual para pagos, membresías y asistencias.
@@ -85,9 +85,9 @@ git push -u origin master
 
 ## 5. Secuencia recomendada de trabajo
 
-1. Completar autorización por rol y reglas de reserva/cancelación, porque afectan seguridad y consistencia.
-2. Agregar pruebas para esas reglas antes de ampliar pantallas.
-3. Terminar CRUD y flujos web sobre las APIs verificadas.
+1. Añadir pruebas de autorización y reglas de membresía/entrenamiento.
+2. Completar las reglas de reserva/cancelación, porque afectan seguridad y consistencia.
+3. Terminar los formularios administrativos que faltan.
 4. Completar reportes y filtros.
 5. Implementar los flujos móviles y hardware.
 6. Cerrar documentación, pruebas de aceptación y publicación en GitHub.

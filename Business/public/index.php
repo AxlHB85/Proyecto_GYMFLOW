@@ -17,7 +17,9 @@ $app->addBodyParsingMiddleware();
 
 $app->add(function ($request, $handler) use ($app) {
     $path = $request->getUri()->getPath();
-    if ($path === '/health' || str_starts_with($path, '/api/auth/login')) {
+    $publicCatalogRead = $request->getMethod() === 'GET'
+        && in_array($path, ['/api/plans', '/api/classes'], true);
+    if ($path === '/health' || str_starts_with($path, '/api/auth/login') || $publicCatalogRead) {
         return $handler->handle($request);
     }
     $authorization = $request->getHeaderLine('Authorization');
@@ -27,13 +29,29 @@ $app->add(function ($request, $handler) use ($app) {
         return $response->withHeader('Content-Type', 'application/json');
     }
     try {
-        \Firebase\JWT\JWT::decode($matches[1], new \Firebase\JWT\Key($_ENV['JWT_SECRET'] ?? 'replace-with-a-random-secret-of-at-least-32-characters', 'HS256'));
+        $claims = \Firebase\JWT\JWT::decode($matches[1], new \Firebase\JWT\Key($_ENV['JWT_SECRET'] ?? 'replace-with-a-random-secret-of-at-least-32-characters', 'HS256'));
     } catch (Throwable $exception) {
         $response = $app->getResponseFactory()->createResponse(401);
         $response->getBody()->write(json_encode(['success' => false, 'message' => 'Token inválido', 'data' => null, 'errors' => ['authorization' => 'El token expiró o no es válido'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
         return $response->withHeader('Content-Type', 'application/json');
     }
-    return $handler->handle($request);
+    $userId = (int) ($claims->sub ?? 0);
+    if ($userId < 1) {
+        $response = $app->getResponseFactory()->createResponse(401);
+        $response->getBody()->write(json_encode(['success' => false, 'message' => 'Token inválido', 'data' => null, 'errors' => ['authorization' => 'Identidad de usuario no válida'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
+        return $response->withHeader('Content-Type', 'application/json');
+    }
+    $dataService = $app->getContainer()->get(App\Services\DataService::class);
+    $authorization = $dataService->get('api/auth/authorize?user_id=' . $userId);
+    $authorizationPayload = json_decode((string) $authorization->getBody(), true);
+    if ($authorization->getStatusCode() !== 200 || ($authorizationPayload['success'] ?? false) !== true) {
+        $response = $app->getResponseFactory()->createResponse(401);
+        $response->getBody()->write(json_encode(['success' => false, 'message' => 'La sesión ya no está activa', 'data' => null, 'errors' => ['authorization' => 'Inicia sesión nuevamente'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
+        return $response->withHeader('Content-Type', 'application/json');
+    }
+    return $handler->handle($request
+        ->withAttribute('user_id', $userId)
+        ->withAttribute('user_role', (string) $authorizationPayload['data']['role']));
 });
 
 $app->add(function ($request, $handler) use ($app) {

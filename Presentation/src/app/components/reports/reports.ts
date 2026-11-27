@@ -14,7 +14,7 @@ import { ApiService } from '../../shared/services/api.service';
       </div>
     </section>
   `,
-  styles: [`.page{padding:24px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.cards article{background:white;border-radius:10px;padding:16px}button{background:#245b4f;color:white;border:0;border-radius:6px;padding:8px 12px}`]
+  styles: [`.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}`]
 })
 export class Reports implements OnInit {
   private api = inject(ApiService);

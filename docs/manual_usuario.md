@@ -1,129 +1,80 @@
 # Manual de usuario — GymFlow
 
-Esta guía explica cómo iniciar GymFlow localmente y qué se puede demostrar en la versión actual. La interfaz continúa en desarrollo; por eso también se indica qué tareas todavía se realizan solo mediante la API.
+## 1. Iniciar el sistema
 
-## 1. Antes de entrar
-
-Necesitas Docker Desktop iniciado. Abre PowerShell en la carpeta del proyecto y ejecuta:
+Necesitas Docker Desktop iniciado. En PowerShell, desde la carpeta del proyecto:
 
 ```powershell
 Copy-Item .env.example .env
 docker compose up -d --build
-```
-
-Espera a que Docker indique que MySQL está saludable y que los cuatro contenedores están iniciados:
-
-```powershell
 docker compose ps
 ```
 
-Luego abre http://localhost:4200.
-
-Si la página no abre, confirma que Docker esté corriendo y consulta:
-
-```powershell
-docker compose logs web
-docker compose logs webnegocio
-docker compose logs webdatos
-```
-
-## 2. Cuentas de demostración
-
-| Perfil asignado a la cuenta | Usuario | Contraseña |
-|---|---|---|
-| Administrador | `admin` | `password` |
-| Entrenador | `entrenador1` | `password` |
-| Socio | `socio1` | `password` |
-
-Estas cuentas sirven para probar localmente. Aunque las cuentas tienen un rol guardado, la versión actual todavía no limita cada acción según ese rol; cualquiera que inicie sesión puede llegar a las rutas de Business protegidas por JWT.
-
-## 3. Iniciar sesión
-
-1. Escribe el nombre de usuario.
-2. Escribe la contraseña.
-3. Pulsa **Ingresar**.
-4. Si las credenciales son válidas, la aplicación almacena el token de sesión en el navegador y muestra el Dashboard.
-5. Pulsa **Cerrar sesión** para quitar el token del almacenamiento del navegador y regresar al Login.
-
-Si aparece un error, revisa que los contenedores estén iniciados y que las credenciales se escriban exactamente como aparecen en la tabla.
-
-## 4. Dashboard
-
-El Dashboard consulta datos de la API y muestra cuatro cantidades:
-
-- número de socios;
-- número de clases;
-- número de reservas;
-- número de pagos.
-
-Debajo presenta una lista resumida de reservas con su socio, clase y estado. Son conteos/listados informativos; aún no hay filtros de fechas ni gráficos en el Dashboard.
-
-## 5. Clases
-
-La pantalla **Clases** muestra las clases almacenadas, con nombre, disciplina, fecha/hora y cupos reservados sobre el total.
-
-En esta versión la pantalla es de consulta. La creación y edición de clases está expuesta por la API, pero aún no hay formulario en la web.
-
-## 6. Reservas
-
-La pantalla **Reservas** muestra reservas guardadas y ofrece la acción **Cancelar**. La acción pregunta confirmación antes de enviar una actualización a la API. Si no se puede actualizar, se muestra un mensaje de error.
-
-La interfaz todavía no tiene formulario para reservar una clase nueva. La creación se puede demostrar desde Postman:
-
-1. inicia sesión con `socio1` en `POST http://localhost:9090/api/auth/login`;
-2. copia `data.accessToken` de la respuesta;
-3. agrega el encabezado `Authorization: Bearer <token>`;
-4. envía `POST http://localhost:9090/api/reservations` con:
-
-```json
-{"member_id":1,"class_id":2}
-```
-
-Para que la reserva se acepte, el socio debe tener una membresía vigente, la clase debe existir y disponer de cupo, y no debe haber una reserva activa duplicada.
-
-## 7. Socios
-
-La pantalla **Socios** permite consultar documento, nombre, correo y estado activo. No hay todavía formularios web para crear, editar o eliminar socios.
-
-## 8. Reportes
-
-La pantalla **Reportes** consulta:
-
-- reservas por clase y estado;
-- ingresos agrupados por fecha;
-- porcentaje de ocupación de clases;
-- cantidades de membresías por estado.
-
-El botón **Exportar CSV** descarga la información disponible para cada reporte. En esta versión no hay gráficos, filtros interactivos por fecha ni exportación PDF/Excel.
-
-## 9. Qué significa el token y qué permisos existen
-
-Después del login, Angular agrega el token JWT en el encabezado de cada petición a Business. Business comprueba que el token esté firmado correctamente y no haya expirado.
-
-El token sirve como autenticación básica. **Todavía no existen permisos por perfil completos**: la interfaz no oculta módulos según el rol y la API no aplica una matriz Admin/Entrenador/Socio en cada acción.
-
-## 10. Cerrar o reiniciar el sistema
-
-Para parar los contenedores conservando datos:
+Cuando MySQL esté saludable, abre http://localhost:4200. Para detener los contenedores sin borrar datos:
 
 ```powershell
 docker compose down
 ```
 
-Para iniciarlos nuevamente:
+## 2. Cuentas de demostración
 
-```powershell
-docker compose up -d
-```
+| Rol | Usuario | Contraseña |
+|---|---|---|
+| Administrador / recepción | `admin` | `password` |
+| Entrenador | `entrenador1` | `password` |
+| Socio | `socio1` | `password` |
 
-Los registros están en el volumen `gymflow_mysql`; por eso permanecen aunque se detengan los contenedores. No elimines el volumen si necesitas conservar la información.
+Son cuentas locales para demostración. Cambia las credenciales de ejemplo antes de cualquier despliegue público.
 
-## 11. Capturas pendientes
+## 3. Iniciar sesión
 
-Agregar capturas reales después de iniciar el sistema:
+1. Escribe el nombre de usuario y contraseña.
+2. Pulsa **Ingresar**.
+3. La aplicación abre el espacio correspondiente al rol.
+4. Pulsa **Cerrar sesión** para terminar la sesión.
 
-- [CAPTURA: pantalla de login]
-- [CAPTURA: Dashboard con datos demo]
-- [CAPTURA: listado de clases]
-- [CAPTURA: reservas y confirmación de cancelación]
-- [CAPTURA: reportes y descarga CSV]
+Los permisos se validan en la API, no solo ocultando opciones en la interfaz.
+
+## 4. Administrador y recepción
+
+En **Socios**, escribe al menos dos letras del nombre. Aparece una lista desplegable de coincidencias con nombre y documento para distinguir a personas con nombres iguales. Al seleccionar un socio, consulta el plan, la fecha de vencimiento y los días restantes.
+
+Para renovar, elige un plan y pulsa **Renovar membresía**. El vencimiento se calcula usando la duración del plan. Si la membresía actual aún está vigente, la nueva comienza al día siguiente de su vencimiento.
+
+En **Crear cuenta**, registra nombre completo, usuario y contraseña inicial (mínimo ocho caracteres), y selecciona uno de los roles disponibles:
+
+- **Socio:** requiere documento, fecha de nacimiento y plan inicial; se crea su membresía con inicio de hoy y vencimiento según la duración del plan.
+- **Entrenador:** requiere disciplina y número de licencia.
+- **Administrador:** puede usarse también para la operación de recepción/caja.
+
+En **Roles de las cuentas** se puede cambiar el rol si la cuenta ya tiene un perfil compatible de socio o entrenador.
+
+## 5. Entrenador
+
+En **Entrenamiento**, busca un socio por nombre y agrégalo a tu cartera. Solo los socios asignados a ti se pueden seleccionar para crear planes.
+
+Al seleccionar un cliente puedes consultar las medidas y notas que ha registrado. Para asignar un plan, selecciona el socio, el tipo **Rutina del día** o **Alimentación del día**, la fecha, un título y las indicaciones. Puedes revisar tus asignaciones cambiando la fecha de la agenda.
+
+## 6. Socio
+
+En **Mi entrenamiento** puedes:
+
+- ver a tus entrenadores asignados;
+- consultar la rutina y alimentación correspondientes al día actual;
+- revisar el nombre del plan de gimnasio, su vencimiento y los días restantes;
+- registrar peso, estatura y notas para compartir con tu entrenador;
+- consultar tu historial reciente de medidas.
+
+Si no aparecen rutinas o dietas, consulta con el entrenador para confirmar que te haya asignado planes para hoy.
+
+## 7. Clases y reportes
+
+La pantalla **Clases** permite consultar las clases registradas, disciplina, horario y ocupación. El Administrador también tiene acceso a reservas y reportes; estos últimos permiten descargar CSV.
+
+## 8. Base de datos existente
+
+La base persiste en el volumen `gymflow_mysql`. La primera inicialización aplica los scripts de `database/`; los scripts de inicialización no vuelven a ejecutarse sobre volúmenes existentes. Al actualizar una base existente a esta versión, ejecuta una vez `database/04_training_portal.sql` para crear las tablas de asignaciones, rutinas y mediciones. Este script es aditivo y no elimina los registros existentes.
+
+## 9. Protección de datos
+
+Business comprueba el JWT y el rol para las operaciones protegidas. Data requiere una credencial interna de servicio y no debe exponerse directamente en un entorno publicado. No compartas el token interno; configura secretos distintos de los valores de ejemplo antes de desplegar.

@@ -87,13 +87,14 @@ Son cuentas únicamente para desarrollo y demostración local. No reutilices est
 ## Qué se puede probar en la interfaz
 
 - **Login:** valida las credenciales contra Data y guarda el JWT en el navegador.
-- **Dashboard:** consulta y muestra cantidades de socios, clases, reservas y pagos, además de la tabla de reservas.
+- **Administrador/recepción:** crea cuentas y elige rol (Administrador, Entrenador o Socio), registra socios con un plan, busca por nombre con sugerencias y consulta/renueva membresías con sus días restantes.
+- **Entrenador:** busca y agrega socios a su cartera, y les asigna rutinas y planes de alimentación por fecha.
+- **Socio:** consulta su membresía y días restantes, entrenadores asignados, rutina y alimentación del día; registra peso, estatura y notas para su entrenador.
 - **Clases:** lista las clases con disciplina, horario y ocupación.
-- **Reservas:** lista las reservas y permite solicitar su cancelación.
-- **Socios:** consulta el listado de socios.
+- **Administración:** consulta reservas, reportes y listados disponibles.
 - **Reportes:** consulta cuatro endpoints y permite descargar los datos recibidos como CSV.
 
-La interfaz aún no incluye formularios para crear todos los registros ni una pantalla para hacer una reserva nueva; la creación de reservas está disponible mediante la API. El estado detallado se encuentra en [docs/estado_proyecto.md](docs/estado_proyecto.md).
+Los permisos se validan en Business y las llamadas a Data requieren una credencial interna de servicio. Las tablas nuevas de asignaciones, rutinas y mediciones están en `database/04_training_portal.sql`. Al actualizar una base existente, aplica ese script una vez; los scripts de inicialización no se ejecutan automáticamente sobre un volumen ya creado. El estado detallado se encuentra en [docs/estado_proyecto.md](docs/estado_proyecto.md).
 
 ## Prueba de inicio de sesión por API
 
