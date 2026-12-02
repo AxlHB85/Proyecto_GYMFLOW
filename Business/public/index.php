@@ -26,20 +26,20 @@ $app->add(function ($request, $handler) use ($app) {
     if (!preg_match('/^Bearer\s+(.+)$/i', $authorization, $matches)) {
         $response = $app->getResponseFactory()->createResponse(401);
         $response->getBody()->write(json_encode(['success' => false, 'message' => 'Token requerido', 'data' => null, 'errors' => ['authorization' => 'Bearer token requerido'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
-        return $response->withHeader('Content-Type', 'application/json');
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
     }
     try {
         $claims = \Firebase\JWT\JWT::decode($matches[1], new \Firebase\JWT\Key($_ENV['JWT_SECRET'] ?? 'replace-with-a-random-secret-of-at-least-32-characters', 'HS256'));
     } catch (Throwable $exception) {
         $response = $app->getResponseFactory()->createResponse(401);
         $response->getBody()->write(json_encode(['success' => false, 'message' => 'Token inválido', 'data' => null, 'errors' => ['authorization' => 'El token expiró o no es válido'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
-        return $response->withHeader('Content-Type', 'application/json');
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
     }
     $userId = (int) ($claims->sub ?? 0);
     if ($userId < 1) {
         $response = $app->getResponseFactory()->createResponse(401);
         $response->getBody()->write(json_encode(['success' => false, 'message' => 'Token inválido', 'data' => null, 'errors' => ['authorization' => 'Identidad de usuario no válida'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
-        return $response->withHeader('Content-Type', 'application/json');
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
     }
     $dataService = $app->getContainer()->get(App\Services\DataService::class);
     $authorization = $dataService->get('api/auth/authorize?user_id=' . $userId);
@@ -47,7 +47,7 @@ $app->add(function ($request, $handler) use ($app) {
     if ($authorization->getStatusCode() !== 200 || ($authorizationPayload['success'] ?? false) !== true) {
         $response = $app->getResponseFactory()->createResponse(401);
         $response->getBody()->write(json_encode(['success' => false, 'message' => 'La sesión ya no está activa', 'data' => null, 'errors' => ['authorization' => 'Inicia sesión nuevamente'], 'pagination' => null], JSON_UNESCAPED_UNICODE));
-        return $response->withHeader('Content-Type', 'application/json');
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
     }
     return $handler->handle($request
         ->withAttribute('user_id', $userId)
