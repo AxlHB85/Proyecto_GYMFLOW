@@ -1,18 +1,18 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="login-layout">
       <section class="brand-panel" aria-label="GymFlow">
-        <div class="brand">
+        <a class="brand" routerLink="/" aria-label="GymFlow, volver al inicio">
           <span class="brand-mark" aria-hidden="true">G</span>
           <span>GYMFLOW</span>
-        </div>
+        </a>
         <div class="brand-message">
           <p>GESTIÓN DE GIMNASIO</p>
           <h1>Tu operación.<br><span>En movimiento.</span></h1>
@@ -54,7 +54,7 @@ import { AuthService } from '../../shared/services/auth.service';
     .brand-panel::before { top: 24%; right: -14%; }
     .brand-panel::after { top: 32%; right: -7%; width: min(29vw, 350px); border-color: rgba(242,242,240,.09); }
     .brand, .brand-message, .panel-caption { position: relative; z-index: 1; }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: .92rem; font-weight: 900; letter-spacing: .15em; }
+    .brand { display: flex; align-items: center; gap: 12px; width: fit-content; color: inherit; font-size: .92rem; font-weight: 900; letter-spacing: .15em; text-decoration: none; }
     .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: var(--primary); color: #222326; font-size: 1.2rem; letter-spacing: 0; }
     .brand-message > p, .eyebrow { color: var(--primary); font-size: .68rem; font-weight: 800; letter-spacing: .15em; }
     .brand-message h1 { margin: 15px 0; font-size: clamp(2.6rem, 5vw, 5rem); line-height: .98; letter-spacing: -.06em; }
