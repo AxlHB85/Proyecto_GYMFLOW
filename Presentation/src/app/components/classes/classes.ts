@@ -10,7 +10,8 @@ import { ApiService } from '../../shared/services/api.service';
         @for (item of classes(); track item.id) {
           <article>
             <h2>{{ item.name }}</h2>
-            <p>{{ item.discipline }} · {{ item.starts_at }}</p>
+            <p>{{ item.discipline }} · {{ formatDateTime(item.starts_at) }} – {{ formatDateTime(item.ends_at) }}</p>
+            <p>Inscripciones: {{ formatDateTime(item.registration_opens_at) }} – {{ formatDateTime(item.registration_closes_at) }}</p>
             <p>Cupos: {{ item.booked_count }} / {{ item.capacity }}</p>
           </article>
         }
@@ -23,4 +24,9 @@ export class Classes implements OnInit {
   private api = inject(ApiService);
   classes = signal<any[]>([]);
   ngOnInit() { this.api.list<any>('classes').subscribe(r => this.classes.set(r.data)); }
+  formatDateTime(value: string): string {
+    const date = new Date(`${value.replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  }
 }

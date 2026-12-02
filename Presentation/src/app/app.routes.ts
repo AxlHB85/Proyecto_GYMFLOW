@@ -11,7 +11,7 @@ export const routes: Routes = [
   { path: 'reservations', canActivate: [adminGuard], loadComponent: () => import('./components/reservations/reservations').then(m => m.Reservations) },
   { path: 'classes', canActivate: [authGuard], loadComponent: () => import('./components/classes/classes').then(m => m.Classes) },
   { path: 'members', canActivate: [adminGuard], loadComponent: () => import('./components/crud/crud').then(m => m.Crud) },
-  { path: 'trainer', canActivate: [roleGuard(['Trainer'])], loadComponent: () => import('./components/trainer/trainer').then(m => m.Trainer) },
+  { path: 'trainer', canActivate: [roleGuard(['Coach'])], loadComponent: () => import('./components/trainer/trainer').then(m => m.Trainer) },
   { path: 'my-training', canActivate: [roleGuard(['Member'])], loadComponent: () => import('./components/member/member').then(m => m.Member) },
   { path: 'reports', canActivate: [adminGuard], loadComponent: () => import('./components/reports/reports').then(m => m.Reports) },
   { path: '**', redirectTo: '' }

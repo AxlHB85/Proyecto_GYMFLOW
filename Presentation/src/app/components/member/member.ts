@@ -1,6 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiService, MemberOverview, Measurement, MeasurementInput } from '../../shared/services/api.service';
+import {
+  ApiService,
+  MemberOverview,
+  Measurement,
+  MeasurementInput,
+  TrainerInfo,
+  TrainingAssignment
+} from '../../shared/services/api.service';
 
 @Component({
   standalone: true,
@@ -23,24 +30,46 @@ import { ApiService, MemberOverview, Measurement, MeasurementInput } from '../..
       </header>
 
       @if (overviewError()) { <p class="error" role="alert">{{ overviewError() }}</p> }
+      @if (!loadingOverview() && overview() && !overview()?.membership_active) {
+        <div class="membership-warning" role="alert">
+          <strong>Advertencia: no tienes una membresía vigente.</strong>
+          <span>Tu acceso a los servicios del gimnasio está inactivo. Consulta en recepción para renovar o activar tu membresía.</span>
+        </div>
+      }
 
       <section class="panel">
-        <div class="section-heading"><div><p class="eyebrow">PARA HOY</p><h2>Tu rutina y alimentación</h2></div>
-          <span class="today">{{ todayLabel }}</span></div>
-        @if (loadingOverview()) { <p class="muted" role="status">Cargando tus planes…</p> }
-        @else if (overview()?.today_assignments?.length) {
+        <div class="section-heading"><div><p class="eyebrow">PLANES DEL COACH</p><h2>Rutinas y alimentación</h2></div>
+          <label class="date-picker">Fecha
+            <input type="date" [value]="assignmentDate()" (change)="changeAssignmentDate($event)">
+          </label>
+        </div>
+        @if (loadingAssignments()) { <p class="muted" role="status">Cargando las rutinas y alimentación del entrenador…</p> }
+        @else if (assignmentsError()) { <p class="error" role="alert">{{ assignmentsError() }}</p> }
+        @else if (assignments().length) {
           <div class="daily-grid">
-            @for (item of overview()?.today_assignments ?? []; track item.id) {
+            @for (item of assignments(); track item.id) {
               <article class="daily-card" [class.diet]="item.assignment_type === 'diet'">
                 <span>{{ item.assignment_type === 'routine' ? 'RUTINA DE HOY' : 'ALIMENTACIÓN DE HOY' }}</span>
                 <h3>{{ item.title }}</h3>
                 <p class="details">{{ item.details }}</p>
                 <small>Preparado por {{ item.trainer_name }}</small>
+                @if (item.status === 'rejected') {
+                  <p class="review-note">Rechazaste esta asignación: {{ item.member_request }}</p>
+                } @else if (item.status === 'change_requested') {
+                  <p class="review-note">Solicitud enviada: {{ item.member_request }}</p>
+                } @else if (item.status === 'accepted') {
+                  <p class="review-note accepted">Asignación aceptada</p>
+                } @else {
+                  <div class="review-actions">
+                    <button type="button" (click)="reviewAssignment(item.id, 'accepted')">Aceptar</button>
+                    <button type="button" class="danger-action" (click)="openRejection(item.id)">Rechazar / solicitar cambio</button>
+                  </div>
+                }
               </article>
             }
           </div>
         } @else {
-          <p class="muted">Todavía no tienes una rutina o plan de alimentación para hoy. Consulta con tu entrenador.</p>
+          <p class="muted">El entrenador todavía no ha asignado rutinas ni alimentación para esta fecha.</p>
         }
       </section>
 
@@ -50,10 +79,25 @@ import { ApiService, MemberOverview, Measurement, MeasurementInput } from '../..
           <div class="trainer-list">
             @for (trainer of overview()?.trainers ?? []; track trainer.id) {
               <article><span class="trainer-mark">{{ trainer.full_name.slice(0, 1).toUpperCase() }}</span>
-                <div><strong>{{ trainer.full_name }}</strong><small>{{ trainer.discipline }}</small></div></article>
+                <div><strong>{{ trainer.full_name }}</strong><small>{{ trainer.discipline }}</small></div>
+                <button type="button" class="danger-action" (click)="removeTrainer(trainer.id)">Dejar este entrenador</button>
+              </article>
             }
           </div>
         } @else { <p class="muted">Aún no tienes un entrenador asignado.</p> }
+        @if (availableTrainers().length) {
+          <div class="assign-trainer">
+            <label>Asignarme a otro entrenador
+              <select [ngModel]="selectedTrainerId" name="selectedTrainer" (ngModelChange)="selectedTrainerId = $event">
+                <option [ngValue]="0" disabled>Selecciona un entrenador</option>
+                @for (trainer of availableTrainers(); track trainer.id) {
+                  <option [ngValue]="trainer.id">{{ trainer.full_name }} · {{ trainer.discipline }}</option>
+                }
+              </select>
+            </label>
+            <button type="button" [disabled]="!selectedTrainerId" (click)="assignTrainer()">Cambiar / asignar entrenador</button>
+          </div>
+        }
       </section>
 
       <section class="panel progress-panel">
@@ -93,10 +137,13 @@ import { ApiService, MemberOverview, Measurement, MeasurementInput } from '../..
     .membership-card strong { color: var(--success); font-size: 1.7rem; }
     .membership-card strong.expired { color: var(--danger); font-size: 1.3rem; }
     .membership-card small { color: var(--muted); font-size: .72rem; }
+    .membership-warning { display: grid; gap: 5px; padding: 14px 17px; border: 1px solid rgba(255,119,119,.4); border-radius: 12px; background: rgba(255,119,119,.09); color: #ffb0b0; font-size: .84rem; }
+    .membership-warning strong { color: var(--danger); }
     .panel { padding: clamp(18px, 3vw, 26px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
     .section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 20px; }
     .section-heading h2 { margin: 0; color: var(--text); }
     .today { color: var(--muted); font-size: .78rem; }
+    .date-picker { min-width: 180px; }
     .daily-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 13px; }
     .daily-card { padding: 17px; border: 1px solid #ffff0033; border-radius: 12px; background: #222326; }
     .daily-card.diet { border-color: #9edbca44; }
@@ -110,6 +157,16 @@ import { ApiService, MemberOverview, Measurement, MeasurementInput } from '../..
     .trainer-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: #ffff0014; color: var(--primary); font-weight: 850; }
     .trainer-list article div { display: grid; gap: 2px; }
     .trainer-list small { color: var(--muted); }
+    .trainer-list article button { margin-left: auto; }
+    .assign-trainer { display: flex; align-items: end; gap: 12px; margin-top: 16px; }
+    .assign-trainer label { min-width: 280px; }
+    .assign-trainer button { min-height: 43px; }
+    .review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .review-actions button, .danger-action { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #2b2c30; color: var(--text); cursor: pointer; font-size: .72rem; }
+    .review-actions button:first-child { border-color: rgba(182,232,154,.45); color: var(--success); }
+    .danger-action { color: #ff9d9d; }
+    .review-note { margin: 10px 0 0; color: #ffb0b0; font-size: .78rem; }
+    .review-note.accepted { color: var(--success); }
     .measurement-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
     label { display: grid; gap: 7px; color: #dededb; font-size: .78rem; font-weight: 700; }
     input, textarea { width: 100%; min-height: 43px; border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; background: #222326; color: var(--text); }
@@ -132,15 +189,69 @@ export class Member implements OnInit {
   readonly measurements = signal<Measurement[]>([]);
   readonly loadingOverview = signal(true);
   readonly savingMeasurement = signal(false);
+  readonly availableTrainers = signal<TrainerInfo[]>([]);
+  readonly assignments = signal<TrainingAssignment[]>([]);
+  readonly assignmentDate = signal(this.today());
+  readonly loadingAssignments = signal(false);
+  readonly assignmentsError = signal('');
   readonly overviewError = signal('');
   readonly measurementError = signal('');
   readonly measurementNotice = signal('');
   measurement: MeasurementInput = { weight_kg: null, height_cm: null, notes: '' };
-  readonly todayLabel = new Intl.DateTimeFormat('es', { dateStyle: 'full' }).format(new Date());
-
+  selectedTrainerId = 0;
   ngOnInit(): void {
     this.loadOverview();
+    this.loadAssignments();
     this.loadMeasurements();
+    this.loadAvailableTrainers();
+  }
+
+  reviewAssignment(id: number, status: 'accepted' | 'rejected' | 'change_requested'): void {
+    let request = '';
+    if (status !== 'accepted') {
+      request = prompt('Explica el motivo del rechazo o el cambio solicitado:', '')?.trim() ?? '';
+      if (!request) return;
+    }
+    this.api.reviewTrainingAssignment(id, { status, request }).subscribe({
+      next: () => {
+        this.loadOverview();
+        this.loadAssignments();
+      },
+      error: error => this.overviewError.set(error?.error?.message ?? 'No se pudo enviar tu respuesta.')
+    });
+  }
+
+  openRejection(id: number): void {
+    this.reviewAssignment(id, 'rejected');
+  }
+
+  changeAssignmentDate(event: Event): void {
+    const date = (event.target as HTMLInputElement).value;
+    if (!date) return;
+    this.assignmentDate.set(date);
+    this.loadAssignments();
+  }
+
+  removeTrainer(trainerId: number): void {
+    this.api.removeTrainer(trainerId).subscribe({
+      next: () => {
+        this.loadOverview();
+        this.loadAvailableTrainers();
+      },
+      error: error => this.overviewError.set(error?.error?.message ?? 'No se pudo retirar al entrenador.')
+    });
+  }
+
+  assignTrainer(): void {
+    if (!this.selectedTrainerId) return;
+    this.api.assignTrainer(this.selectedTrainerId).subscribe({
+      next: () => {
+        this.selectedTrainerId = 0;
+        this.loadOverview();
+        this.loadAvailableTrainers();
+      },
+      error: error => this.overviewError.set(error?.error?.message ?? 'No se pudo asignar al entrenador.')
+    });
   }
 
   saveMeasurement(): void {
@@ -181,5 +292,32 @@ export class Member implements OnInit {
       next: response => this.measurements.set(response.data),
       error: () => this.measurementError.set('No se pudo cargar tu historial de medidas.')
     });
+  }
+
+  private loadAvailableTrainers(): void {
+    this.api.availableTrainers().subscribe({
+      next: response => this.availableTrainers.set(response.data),
+      error: () => this.availableTrainers.set([])
+    });
+  }
+
+  private loadAssignments(): void {
+    this.loadingAssignments.set(true);
+    this.assignmentsError.set('');
+    this.api.memberAssignments(this.assignmentDate()).subscribe({
+      next: response => {
+        this.assignments.set(response.data);
+        this.loadingAssignments.set(false);
+      },
+      error: error => {
+        this.assignmentsError.set(error?.error?.message ?? 'No se pudieron cargar las rutinas y alimentación.');
+        this.loadingAssignments.set(false);
+      }
+    });
+  }
+
+  private today(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 }

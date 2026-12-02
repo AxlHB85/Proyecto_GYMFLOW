@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './shared/services/auth.service';
+import { ApiService, MemberNotification } from './shared/services/api.service';
 
 @Component({
   selector: 'app-root',
@@ -17,7 +18,7 @@ import { AuthService } from './shared/services/auth.service';
           <p class="nav-caption">MENÚ PRINCIPAL</p>
           <nav aria-label="Navegación principal"
             [class.admin-nav]="auth.user()?.role?.toLowerCase() === 'admin'"
-            [class.trainer-nav]="auth.user()?.role?.toLowerCase() === 'trainer'"
+            [class.trainer-nav]="auth.user()?.role?.toLowerCase() === 'coach'"
             [class.member-nav]="auth.user()?.role?.toLowerCase() === 'member'">
             @if (auth.user()?.role?.toLowerCase() === 'admin') {
               <a routerLink="/admin" routerLinkActive="active">
@@ -36,9 +37,9 @@ import { AuthService } from './shared/services/auth.service';
             <a routerLink="/classes" routerLinkActive="active">
               <span class="nav-indicator" aria-hidden="true"></span>Clases
             </a>
-            @if (auth.user()?.role?.toLowerCase() === 'trainer') {
+            @if (auth.user()?.role?.toLowerCase() === 'coach') {
               <a routerLink="/trainer" routerLinkActive="active">
-                <span class="nav-indicator" aria-hidden="true"></span>Entrenamiento
+              <span class="nav-indicator" aria-hidden="true"></span>Entrenador
               </a>
             }
             @if (auth.user()?.role?.toLowerCase() === 'member') {
@@ -50,7 +51,7 @@ import { AuthService } from './shared/services/auth.service';
 
           <div class="sidebar-footer">
             <span class="footer-mark" aria-hidden="true">GF</span>
-            <span><strong>Plataforma</strong><small>Administración</small></span>
+            <span><strong>Plataforma</strong><small>{{ platformLabel }}</small></span>
           </div>
         </aside>
 
@@ -62,7 +63,26 @@ import { AuthService } from './shared/services/auth.service';
                 <strong>{{ auth.user()?.username }}</strong>
                 <small>{{ auth.user()?.role }}</small>
               </span>
-              <span class="account-avatar" aria-hidden="true">{{ initials }}</span>
+              @if (isMember) {
+                <button type="button" class="notification-button" (click)="notificationsOpen.set(!notificationsOpen())"
+                  [attr.aria-label]="notificationLabel" aria-haspopup="true">
+                  <span aria-hidden="true">🔔</span>
+                  @if (notifications().length) { <b>{{ notifications().length }}</b> }
+                </button>
+                @if (notificationsOpen()) {
+                  <div class="notifications">
+                    <strong>Notificaciones</strong>
+                    @if (notificationError()) { <small role="alert">{{ notificationError() }}</small> }
+                    @if (notifications().length) {
+                      @for (item of notifications(); track item.title) {
+                        <article><b>{{ item.title }}</b><small>{{ item.message }}</small></article>
+                      }
+                    } @else { <small>No tienes novedades.</small> }
+                  </div>
+                }
+              } @else {
+                <span class="account-avatar" aria-hidden="true">{{ initials }}</span>
+              }
               <button type="button" class="logout-button" (click)="logout()">Cerrar sesión</button>
             </div>
           </header>
@@ -93,11 +113,17 @@ import { AuthService } from './shared/services/auth.service';
     .footer-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #323338; color: var(--primary); font-size: .68rem; font-weight: 800; }
     .workspace { min-width: 0; }
     .topbar { height: 76px; display: flex; align-items: center; justify-content: flex-end; padding: 0 clamp(20px, 4vw, 42px); border-bottom: 1px solid var(--border); background: rgba(34,35,38,.9); }
-    .account { display: flex; align-items: center; gap: 14px; }
+    .account { position: relative; display: flex; align-items: center; gap: 14px; }
     .account-copy { text-align: right; }
     .account-copy strong { font-size: .83rem; }
     .account small { margin-top: 2px; font-size: .68rem; letter-spacing: .02em; }
     .account-avatar { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(255,255,0,.4); border-radius: 50%; background: rgba(255,255,0,.1); color: var(--primary); font-size: .75rem; font-weight: 800; }
+    .notification-button { position: relative; width: 38px; height: 38px; border: 1px solid rgba(255,255,0,.35); border-radius: 50%; background: rgba(255,255,0,.08); color: var(--primary); cursor: pointer; }
+    .notification-button b { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; display: grid; place-items: center; border-radius: 9px; background: var(--danger); color: white; font-size: .58rem; }
+    .notifications { position: absolute; z-index: 40; top: 48px; right: 76px; width: min(330px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #292a2d; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+    .notifications article { display: grid; gap: 3px; padding: 9px; border-radius: 8px; background: #222326; }
+    .notifications article b { color: var(--primary); font-size: .78rem; }
+    .notifications small { color: var(--muted); font-size: .72rem; }
     .logout-button { border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; background: transparent; color: var(--text); font-size: .78rem; cursor: pointer; }
     .logout-button:hover { border-color: var(--primary); color: var(--primary); }
     .content { min-width: 0; }
@@ -122,8 +148,56 @@ import { AuthService } from './shared/services/auth.service';
     }
   `]
 })
-export class App {
+export class App implements OnDestroy {
   readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
+  readonly notifications = signal<MemberNotification[]>([]);
+  readonly notificationsOpen = signal(false);
+  readonly notificationError = signal('');
+  private notificationTimer?: ReturnType<typeof setInterval>;
+  constructor() {
+    effect(() => {
+      if (this.isMember) {
+        this.refreshNotifications();
+        if (!this.notificationTimer) {
+          this.notificationTimer = setInterval(() => this.refreshNotifications(), 15 * 60 * 1000);
+        }
+      } else {
+        if (this.notificationTimer) clearInterval(this.notificationTimer);
+        this.notificationTimer = undefined;
+        this.notifications.set([]);
+        this.notificationsOpen.set(false);
+        this.notificationError.set('');
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.notificationTimer) clearInterval(this.notificationTimer);
+  }
+
+  private refreshNotifications(): void {
+    this.api.memberOverview().subscribe({
+      next: response => {
+        this.notifications.set(response.data.notifications ?? []);
+        this.notificationError.set('');
+      },
+      error: () => this.notificationError.set('No se pudieron actualizar las notificaciones.')
+    });
+  }
+  get isMember(): boolean {
+    return this.auth.user()?.role?.toLowerCase() === 'member';
+  }
+  get platformLabel(): string {
+    const role = this.auth.user()?.role?.toLowerCase();
+    if (role === 'admin') return 'Administración';
+    if (role === 'coach') return 'Entrenador';
+    return 'Usuario';
+  }
+  get notificationLabel(): string {
+    const count = this.notifications().length;
+    return count ? `Notificaciones: ${count} pendientes` : 'Sin notificaciones';
+  }
   get initials(): string {
     const username = this.auth.user()?.username?.trim() ?? '';
     return username.slice(0, 2).toUpperCase() || 'U';

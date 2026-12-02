@@ -11,6 +11,7 @@ import { ApiService } from '../../shared/services/api.service';
         <article><h2>Ingresos</h2><button type="button" (click)="exportCsv('revenue')">Exportar CSV</button><p>{{ revenue().length }} períodos</p></article>
         <article><h2>Ocupación</h2><button type="button" (click)="exportCsv('occupancy')">Exportar CSV</button><p>{{ occupancy().length }} clases</p></article>
         <article><h2>Membresías</h2><button type="button" (click)="exportCsv('memberships')">Exportar CSV</button><p>{{ memberships().length }} estados</p></article>
+        <article><h2>Pagos</h2><button type="button" (click)="exportCsv('payments')">Exportar CSV</button><p>{{ payments().length }} registros sin datos personales</p></article>
       </div>
     </section>
   `,
@@ -22,11 +23,13 @@ export class Reports implements OnInit {
   revenue = signal<any[]>([]);
   occupancy = signal<any[]>([]);
   memberships = signal<any[]>([]);
+  payments = signal<any[]>([]);
   ngOnInit() {
     this.load('reservations', this.reservations);
     this.load('revenue', this.revenue);
     this.load('occupancy', this.occupancy);
     this.load('memberships', this.memberships);
+    this.load('payments', this.payments);
   }
   private load(report: string, target: WritableSignal<any[]>) {
     fetch(`http://localhost:9090/api/reports/${report}`, {
@@ -36,7 +39,7 @@ export class Reports implements OnInit {
   exportCsv(report: string) {
     const map: Record<string, any[]> = {
       reservations: this.reservations(), revenue: this.revenue(),
-      occupancy: this.occupancy(), memberships: this.memberships()
+      occupancy: this.occupancy(), memberships: this.memberships(), payments: this.payments()
     };
     const rows = map[report];
     if (!rows.length) return;
