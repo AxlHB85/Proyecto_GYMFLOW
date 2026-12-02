@@ -10,6 +10,7 @@ CREATE TABLE roles (
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(80) NOT NULL UNIQUE,
+  full_name VARCHAR(150),
   password_hash VARCHAR(255) NOT NULL,
   role_id INT NOT NULL,
   active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -52,15 +53,27 @@ CREATE TABLE plans (
   CONSTRAINT chk_plan_price CHECK (price >= 0)
 );
 
+CREATE TABLE facility_access_options (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(30) NOT NULL UNIQUE,
+  name VARCHAR(100) NOT NULL,
+  description VARCHAR(255) NOT NULL,
+  price_multiplier DECIMAL(4,2) NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  CONSTRAINT chk_access_multiplier CHECK (price_multiplier > 0)
+);
+
 CREATE TABLE memberships (
   id INT AUTO_INCREMENT PRIMARY KEY,
   member_id INT NOT NULL,
   plan_id INT NOT NULL,
+  facility_access_code VARCHAR(30) NOT NULL DEFAULT 'training',
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
   status ENUM('Vigente','Vencida','Cancelada') NOT NULL DEFAULT 'Vigente',
   CONSTRAINT fk_memberships_member FOREIGN KEY (member_id) REFERENCES members(id),
   CONSTRAINT fk_memberships_plan FOREIGN KEY (plan_id) REFERENCES plans(id),
+  CONSTRAINT fk_memberships_access FOREIGN KEY (facility_access_code) REFERENCES facility_access_options(code),
   INDEX ix_membership_dates (start_date, end_date)
 );
 
@@ -71,6 +84,8 @@ CREATE TABLE classes (
   discipline VARCHAR(100) NOT NULL,
   starts_at DATETIME NOT NULL,
   ends_at DATETIME NOT NULL,
+  registration_opens_at DATETIME NULL,
+  registration_closes_at DATETIME NULL,
   capacity INT NOT NULL,
   booked_count INT NOT NULL DEFAULT 0,
   active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -78,6 +93,10 @@ CREATE TABLE classes (
   CONSTRAINT chk_class_capacity CHECK (capacity > 0),
   CONSTRAINT chk_class_booked CHECK (booked_count >= 0),
   CONSTRAINT chk_class_time CHECK (ends_at > starts_at),
+  CONSTRAINT chk_class_registration_window CHECK (
+    registration_closes_at >= registration_opens_at
+    AND registration_closes_at <= starts_at
+  ),
   INDEX ix_classes_starts (starts_at)
 );
 

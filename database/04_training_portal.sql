@@ -44,3 +44,51 @@ JOIN members ON 1 = 1
 JOIN users AS member_user ON member_user.id = members.user_id
 WHERE trainer_user.username = 'entrenador1'
   AND member_user.username = 'socio1';
+
+SET @add_assignment_status = (
+  SELECT IF(
+    EXISTS (
+      SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'training_assignments'
+        AND COLUMN_NAME = 'status'
+    ),
+    'SELECT 1',
+    "ALTER TABLE training_assignments ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'active'"
+  )
+);
+PREPARE add_assignment_status_stmt FROM @add_assignment_status;
+EXECUTE add_assignment_status_stmt;
+DEALLOCATE PREPARE add_assignment_status_stmt;
+
+SET @add_assignment_request = (
+  SELECT IF(
+    EXISTS (
+      SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'training_assignments'
+        AND COLUMN_NAME = 'member_request'
+    ),
+    'SELECT 1',
+    'ALTER TABLE training_assignments ADD COLUMN member_request TEXT NULL'
+  )
+);
+PREPARE add_assignment_request_stmt FROM @add_assignment_request;
+EXECUTE add_assignment_request_stmt;
+DEALLOCATE PREPARE add_assignment_request_stmt;
+
+SET @add_assignment_reviewed = (
+  SELECT IF(
+    EXISTS (
+      SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'training_assignments'
+        AND COLUMN_NAME = 'reviewed_at'
+    ),
+    'SELECT 1',
+    'ALTER TABLE training_assignments ADD COLUMN reviewed_at DATETIME NULL'
+  )
+);
+PREPARE add_assignment_reviewed_stmt FROM @add_assignment_reviewed;
+EXECUTE add_assignment_reviewed_stmt;
+DEALLOCATE PREPARE add_assignment_reviewed_stmt;
