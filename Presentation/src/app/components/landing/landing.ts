@@ -16,6 +16,8 @@ interface PublicClass {
   discipline: string;
   starts_at: string;
   ends_at: string;
+  registration_opens_at: string;
+  registration_closes_at: string;
   capacity: number;
   booked_count: number;
   active: boolean;
@@ -102,7 +104,8 @@ interface PublicClass {
               <article class="class-card">
                 <div class="class-card-top"><span class="class-category">{{ item.discipline }}</span><span class="class-number">#{{ item.id }}</span></div>
                 <h3>{{ item.name }}</h3>
-                <p class="class-time">{{ formatDate(item.starts_at) }}</p>
+                <p class="class-time">{{ formatDate(item.starts_at) }} a {{ formatTime(item.ends_at) }}</p>
+                <p class="class-time">Inscripciones: {{ formatDate(item.registration_opens_at) }} – {{ formatDate(item.registration_closes_at) }}</p>
                 <div class="capacity">
                   <div class="capacity-copy"><span>Disponibilidad registrada</span><strong>{{ availableSpots(item) }} / {{ item.capacity }}</strong></div>
                   <div class="capacity-track"><span [style.width.%]="capacityPercent(item)"></span></div>
@@ -255,9 +258,15 @@ export class Landing implements OnInit {
   }
 
   formatDate(value: string): string {
-    const date = new Date(value.replace(' ', 'T'));
+    const date = new Date(`${value.replace(' ', 'T')}Z`);
     if (Number.isNaN(date.getTime())) return value;
     return new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  }
+
+  formatTime(value: string): string {
+    const date = new Date(`${value.replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-CR', { hour: '2-digit', minute: '2-digit' }).format(date);
   }
 
   availableSpots(item: PublicClass): number {

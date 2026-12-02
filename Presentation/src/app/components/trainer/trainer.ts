@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import {
   ApiService,
+  MemberCondition,
   Measurement,
   TrainingAssignment,
   TrainingAssignmentInput,
@@ -15,7 +16,7 @@ import {
   template: `
     <section class="page trainer-page">
       <header class="heading">
-        <div><p class="eyebrow">ESPACIO DEL ENTRENADOR</p><h1>Clientes y planes diarios</h1>
+        <div><p class="eyebrow">ESPACIO DEL ENTRENADOR</p><h1>Socios y planes diarios</h1>
           <p>Asigna socios a tu cartera y prepara sus rutinas y alimentación.</p></div>
       </header>
 
@@ -43,9 +44,12 @@ import {
         @if (clients().length) {
           <div class="client-list">
             @for (client of clients(); track client.id) {
-              <button type="button" class="client-chip" [class.selected]="selectedClient()?.id === client.id" (click)="selectClient(client)">
-                <strong>{{ client.full_name }}</strong><small>{{ client.document_id }}</small>
-              </button>
+              <div class="client-entry">
+                <button type="button" class="client-chip" [class.selected]="selectedClient()?.id === client.id" (click)="selectClient(client)">
+                  <strong>{{ client.full_name }}</strong><small>{{ client.document_id }}</small>
+                </button>
+                <button type="button" class="remove-client" (click)="removeClient(client)">Quitar</button>
+              </div>
             }
           </div>
         } @else if (!loadingClients()) {
@@ -66,6 +70,33 @@ import {
               </div>
             } @else { <p class="muted">Este cliente todavía no ha registrado medidas.</p> }
             @if (measurementError()) { <p class="error" role="alert">{{ measurementError() }}</p> }
+            <section class="conditions">
+              <div class="section-title"><div><p class="eyebrow">SALUD Y SEGURIDAD</p><h3>Afectaciones y restricciones</h3></div></div>
+              <form class="condition-form" (ngSubmit)="saveCondition()">
+                <label>Afectación o restricción
+                  <input name="conditionTitle" [(ngModel)]="conditionForm.title" maxlength="150" required
+                    placeholder="Ej. Lesión de rodilla">
+                </label>
+                <label>Detalles relevantes
+                  <textarea name="conditionDetails" [(ngModel)]="conditionForm.details" rows="3" maxlength="10000" required
+                    placeholder="Anota lo que el socio te comunicó y las precauciones indicadas."></textarea>
+                </label>
+                <button type="submit" [disabled]="savingCondition()">{{ savingCondition() ? 'Guardando…' : 'Registrar afectación' }}</button>
+              </form>
+              @if (conditionError()) { <p class="error" role="alert">{{ conditionError() }}</p> }
+              @if (conditionNotice()) { <p class="success" role="status">{{ conditionNotice() }}</p> }
+              @if (loadingConditions()) { <p class="muted" role="status">Cargando afectaciones…</p> }
+              @else if (clientConditions().length) {
+                <div class="condition-list">
+                  @for (condition of clientConditions(); track condition.id) {
+                    <article><strong>{{ condition.title }}</strong>
+                      <small>{{ condition.recorded_on }} · Registrado por {{ condition.coach_name }}</small>
+                      <p>{{ condition.details }}</p>
+                    </article>
+                  }
+                </div>
+              } @else { <p class="muted">No hay afectaciones registradas para este socio.</p> }
+            </section>
           </section>
         }
       </section>
@@ -109,6 +140,16 @@ import {
           <div><p class="eyebrow">AGENDA</p><h2>Rutinas y alimentación</h2></div>
           <label class="date-filter">Mostrar fecha <input type="date" [value]="selectedDate()" (change)="changeDate($event)"></label>
         </div>
+        <div class="week-navigation" aria-label="Seleccionar día de la semana">
+          <button type="button" class="week-arrow" (click)="moveWeek(-7)" aria-label="Semana anterior">‹</button>
+          @for (day of weekDays(); track day.date) {
+            <button type="button" class="week-day" [class.selected]="day.date === selectedDate()"
+              [attr.aria-pressed]="day.date === selectedDate()" (click)="selectDate(day.date)">
+              {{ day.label }}
+            </button>
+          }
+          <button type="button" class="week-arrow" (click)="moveWeek(7)" aria-label="Semana siguiente">›</button>
+        </div>
         @if (loadingAssignments()) { <p class="muted" role="status">Cargando planes…</p> }
         @else if (!assignments().length) { <p class="muted">No hay rutinas o dietas asignadas para esta fecha.</p> }
         @else {
@@ -118,6 +159,13 @@ import {
                 <span class="tag" [class.diet]="item.assignment_type === 'diet'">{{ item.assignment_type === 'routine' ? 'RUTINA' : 'ALIMENTACIÓN' }}</span>
                 <p class="member-name">{{ item.full_name }}</p><h3>{{ item.title }}</h3>
                 <p class="details">{{ item.details }}</p>
+                @if (item.member_request) {
+                  <p class="member-request">Solicitud del socio: {{ item.member_request }}</p>
+                }
+                <div class="assignment-actions">
+                  <button type="button" (click)="editAssignment(item)">Modificar</button>
+                  <button type="button" class="delete-action" (click)="deleteAssignment(item)">Eliminar</button>
+                </div>
               </article>
             }
           </div>
@@ -145,12 +193,30 @@ import {
     .client-list { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
     .client-chip { display: grid; gap: 3px; border: 1px solid var(--border) !important; text-align: left; }
     .client-chip.selected { border-color: var(--primary) !important; }
+    .client-entry { display: flex; align-items: stretch; gap: 5px; }
+    .remove-client, .assignment-actions button { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #2b2c30; color: var(--text); cursor: pointer; font-size: .72rem; }
+    .remove-client, .assignment-actions .delete-action { color: #ff9d9d; }
     .progress { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--border); }
     .progress h3 { margin: 0; color: var(--text); }
+    .conditions { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--border); }
+    .conditions h3 { margin: 0; color: var(--text); }
+    .condition-form { display: grid; gap: 12px; }
+    .condition-form input, .condition-form textarea { width: 100%; min-height: 43px; border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; background: #222326; color: var(--text); }
+    .condition-form textarea { resize: vertical; }
+    .condition-form button { min-height: 40px; justify-self: start; }
+    .condition-list { display: grid; gap: 9px; margin-top: 12px; }
+    .condition-list article { padding: 12px; border: 1px solid var(--border); border-radius: 9px; }
+    .condition-list small { display: block; margin-top: 3px; color: var(--muted); font-size: .72rem; }
+    .condition-list p { margin: 8px 0 0; white-space: pre-wrap; }
     .assignment-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; align-items: end; }
     .assignment-form .wide { grid-column: span 3; }
     .assignment-form button { min-height: 43px; }
     .date-filter { min-width: 180px; }
+    .week-navigation { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; margin: -5px 0 18px; }
+    .week-navigation button { min-height: 39px; border: 1px solid var(--border); border-radius: 8px; background: #222326; color: var(--text); cursor: pointer; }
+    .week-navigation .week-day { font-size: .73rem; }
+    .week-navigation .week-day.selected { border-color: var(--primary); background: #ffff0014; color: var(--primary); font-weight: 800; }
+    .week-navigation .week-arrow { font-size: 1.2rem; }
     .assignment-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 13px; }
     .assignment-card { padding: 17px; border: 1px solid var(--border); border-radius: 12px; background: #222326; }
     .tag { color: var(--primary); font-size: .65rem; font-weight: 850; letter-spacing: .1em; }
@@ -158,6 +224,8 @@ import {
     .member-name { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
     .assignment-card h3 { margin: 3px 0 8px; }
     .details { margin-bottom: 0; color: #d3d3d0; white-space: pre-wrap; }
+    .member-request { margin: 10px 0 0; padding: 8px; border-left: 3px solid #ff9d9d; background: rgba(255,157,157,.07); color: #ffc1c1; font-size: .78rem; }
+    .assignment-actions { display: flex; gap: 8px; margin-top: 12px; }
     .error { color: var(--danger) !important; }
     .success { color: var(--success) !important; }
     @media (max-width: 700px) { .assignment-form { grid-template-columns: 1fr; } .assignment-form .wide { grid-column: auto; } .section-title { flex-direction: column; } }
@@ -171,11 +239,14 @@ export class Trainer implements OnInit, OnDestroy {
   readonly matches = signal<TrainerClient[]>([]);
   readonly assignments = signal<TrainingAssignment[]>([]);
   readonly clientMeasurements = signal<Measurement[]>([]);
+  readonly clientConditions = signal<MemberCondition[]>([]);
   readonly selectedClient = signal<TrainerClient | null>(null);
   readonly loadingClients = signal(true);
   readonly loadingAssignments = signal(false);
   readonly searching = signal(false);
   readonly loadingMeasurements = signal(false);
+  readonly loadingConditions = signal(false);
+  readonly savingCondition = signal(false);
   readonly addingClient = signal(false);
   readonly saving = signal(false);
   readonly searchText = signal('');
@@ -184,11 +255,14 @@ export class Trainer implements OnInit, OnDestroy {
   readonly clientError = signal('');
   readonly clientNotice = signal('');
   readonly measurementError = signal('');
+  readonly conditionError = signal('');
+  readonly conditionNotice = signal('');
   readonly assignmentError = signal('');
   readonly assignmentNotice = signal('');
   form: TrainingAssignmentInput = {
     member_id: 0, assignment_type: 'routine', title: '', details: '', assigned_for: this.today()
   };
+  conditionForm = { title: '', details: '' };
 
   ngOnInit(): void {
     this.loadClients();
@@ -245,12 +319,61 @@ export class Trainer implements OnInit, OnDestroy {
     });
   }
 
+  removeClient(client: TrainerClient): void {
+    if (!confirm(`¿Quitar a ${client.full_name} de tu cartera?`)) return;
+    this.api.removeTrainerClient(client.id).subscribe({
+      next: response => {
+        this.clientNotice.set(response.message);
+        if (this.selectedClient()?.id === client.id) this.selectedClient.set(null);
+        this.loadClients();
+      },
+      error: error => this.clientError.set(error?.error?.message ?? 'No se pudo quitar al socio.')
+    });
+  }
+
+  editAssignment(item: TrainingAssignment): void {
+    const title = prompt('Nuevo título', item.title)?.trim();
+    if (!title) return;
+    const details = prompt('Nuevos detalles', item.details)?.trim();
+    if (!details) return;
+    const assignedFor = prompt('Fecha (AAAA-MM-DD)', item.assigned_for)?.trim();
+    if (!assignedFor) return;
+    this.api.updateTrainingAssignment(item.id, {
+      member_id: item.member_id,
+      assignment_type: item.assignment_type,
+      title,
+      details,
+      assigned_for: assignedFor
+    }).subscribe({
+      next: response => {
+        this.assignmentNotice.set(response.message);
+        this.selectDate(assignedFor);
+      },
+      error: error => this.assignmentError.set(error?.error?.message ?? 'No se pudo modificar la asignación.')
+    });
+  }
+
+  deleteAssignment(item: TrainingAssignment): void {
+    if (!confirm(`¿Eliminar "${item.title}"?`)) return;
+    this.api.deleteTrainingAssignment(item.id).subscribe({
+      next: response => {
+        this.assignmentNotice.set(response.message);
+        this.loadAssignments();
+      },
+      error: error => this.assignmentError.set(error?.error?.message ?? 'No se pudo eliminar la asignación.')
+    });
+  }
+
   selectClient(client: TrainerClient): void {
     this.selectedClient.set(client);
     this.form.member_id = client.id;
     this.measurementError.set('');
+    this.conditionError.set('');
+    this.conditionNotice.set('');
     this.loadingMeasurements.set(true);
+    this.loadingConditions.set(true);
     this.clientMeasurements.set([]);
+    this.clientConditions.set([]);
     this.api.trainerMeasurements(client.id).subscribe({
       next: response => {
         this.clientMeasurements.set(response.data);
@@ -261,18 +384,52 @@ export class Trainer implements OnInit, OnDestroy {
         this.loadingMeasurements.set(false);
       }
     });
+    this.api.trainerClientConditions(client.id).subscribe({
+      next: response => {
+        this.clientConditions.set(response.data);
+        this.loadingConditions.set(false);
+      },
+      error: error => {
+        this.conditionError.set(error?.error?.message ?? 'No se pudieron cargar las afectaciones del socio.');
+        this.loadingConditions.set(false);
+      }
+    });
+  }
+
+  saveCondition(): void {
+    const client = this.selectedClient();
+    if (!client || !this.conditionForm.title.trim() || !this.conditionForm.details.trim()) return;
+    this.savingCondition.set(true);
+    this.conditionError.set('');
+    this.conditionNotice.set('');
+    this.api.addTrainerClientCondition(client.id, {
+      title: this.conditionForm.title.trim(),
+      details: this.conditionForm.details.trim()
+    }).subscribe({
+      next: response => {
+        this.conditionForm = { title: '', details: '' };
+        this.savingCondition.set(false);
+        this.selectClient(client);
+        this.conditionNotice.set(response.message);
+      },
+      error: error => {
+        this.conditionError.set(error?.error?.message ?? 'No se pudo registrar la afectación.');
+        this.savingCondition.set(false);
+      }
+    });
   }
 
   saveAssignment(): void {
     this.saving.set(true);
     this.assignmentError.set('');
     this.assignmentNotice.set('');
+    const assignedFor = this.form.assigned_for;
     this.api.createTrainingAssignment(this.form).subscribe({
       next: response => {
         this.assignmentNotice.set(response.message);
-        this.form = { ...this.form, title: '', details: '' };
+        this.form = { ...this.form, assigned_for: assignedFor, title: '', details: '' };
         this.saving.set(false);
-        this.loadAssignments();
+        this.selectDate(assignedFor);
       },
       error: error => {
         this.assignmentError.set(error?.error?.message ?? 'No se pudo guardar la asignación.');
@@ -283,9 +440,31 @@ export class Trainer implements OnInit, OnDestroy {
 
   changeDate(event: Event): void {
     const date = (event.target as HTMLInputElement).value;
+    if (date) this.selectDate(date);
+  }
+
+  selectDate(date: string): void {
     this.selectedDate.set(date);
     this.form.assigned_for = date;
     this.loadAssignments();
+  }
+
+  moveWeek(days: number): void {
+    const date = new Date(`${this.selectedDate()}T00:00:00`);
+    date.setDate(date.getDate() + days);
+    this.selectDate(this.formatDate(date));
+  }
+
+  weekDays(): { date: string; label: string }[] {
+    const date = new Date(`${this.selectedDate()}T00:00:00`);
+    const offset = date.getDay() === 0 ? -6 : 1 - date.getDay();
+    date.setDate(date.getDate() + offset);
+    const labelFormat = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric' });
+    return Array.from({ length: 7 }, (_, index) => {
+      const current = new Date(date);
+      current.setDate(date.getDate() + index);
+      return { date: this.formatDate(current), label: labelFormat.format(current) };
+    });
   }
 
   private loadClients(): void {
@@ -318,6 +497,10 @@ export class Trainer implements OnInit, OnDestroy {
 
   private today(): string {
     const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return this.formatDate(now);
+  }
+
+  private formatDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

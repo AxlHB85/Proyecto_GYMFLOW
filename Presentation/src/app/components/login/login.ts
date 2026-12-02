@@ -110,7 +110,7 @@ export class Login {
       next: response => {
         if (response.success) {
           const role = response.data.user.role.toLowerCase();
-          const destination = role === 'admin' ? '/admin' : role === 'trainer' ? '/trainer' : '/my-training';
+          const destination = role === 'admin' ? '/admin' : role === 'coach' ? '/trainer' : '/my-training';
           this.router.navigate([destination]);
         }
         else this.error.set(response.message);

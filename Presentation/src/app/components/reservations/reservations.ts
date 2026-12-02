@@ -9,11 +9,12 @@ import { ApiService } from '../../shared/services/api.service';
       @if (message()) { <p role="status">{{ message() }}</p> }
       <div class="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Socio</th><th>Clase</th><th>Estado</th><th>Acción</th></tr></thead>
+          <thead><tr><th>ID</th><th>Socio</th><th>Actividad</th><th>Horario</th><th>Estado</th><th>Acción</th></tr></thead>
           <tbody>
             @for (item of reservations(); track item.id) {
               <tr>
-                <td>{{ item.id }}</td><td>{{ item.member_id }}</td><td>{{ item.class_id }}</td>
+                <td>{{ item.id }}</td><td>{{ item.member_name }}</td><td>{{ item.class_name }}</td>
+                <td>{{ formatDateTime(item.starts_at) }} – {{ formatDateTime(item.ends_at) }}</td>
                 <td>{{ item.reservation_status }}</td>
                 <td><button class="cancel-button" type="button" (click)="cancel(item.id)">Cancelar</button></td>
               </tr>
@@ -34,6 +35,11 @@ export class Reservations implements OnInit {
   message = signal('');
   ngOnInit() { this.load(); }
   load() { this.api.list<any>('reservations').subscribe(r => this.reservations.set(r.data)); }
+  formatDateTime(value: string): string {
+    const date = new Date(`${value.replace(' ', 'T')}Z`);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-CR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  }
   cancel(id: number) {
     if (!confirm('¿Cancelar esta reserva?')) return;
     this.api.update<any>('reservations', id, { reservation_status: 'Cancelada', cancelled_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
