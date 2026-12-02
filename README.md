@@ -64,6 +64,12 @@ Invoke-RestMethod http://localhost:9090/health
 Invoke-RestMethod http://localhost:8080/health
 ```
 
+### Compartir la aplicación
+
+Para que otras personas accedan a una instancia temporal, comparte únicamente el puerto `4200` desde VS Code. El navegador usa rutas relativas (`/api`) y Nginx reenvía las solicitudes a Business dentro de Docker. No compartas los puertos `3307`, `8080` ni `9090`; la base de datos y las API se publican solo en la interfaz local de tu equipo.
+
+Las cuentas de demostración y sus contraseñas son públicas en este repositorio. Usa la aplicación compartida solo para pruebas, sin datos reales ni información sensible, y limita quién puede acceder al puerto.
+
 Para detener los contenedores sin borrar la base de datos:
 
 ```powershell
@@ -84,17 +90,20 @@ Los usuarios iniciales comparten la contraseña `password`:
 
 Son cuentas únicamente para desarrollo y demostración local. No reutilices esta contraseña ni los valores de `.env.example` en un servidor público. Para un entorno real, cambia los secretos y crea credenciales seguras.
 
+La base de demostración incluye 50 cuentas en total: 3 administradores, 10 entrenadores y 37 socios. Los nombres usan ortografía española y tildes. Las cuentas añadidas por `database/07_seed_demo_users.sql` comparten la contraseña temporal `GymDemo2026!`; las cuentas ya existentes conservan sus contraseñas. Cambia las contraseñas temporales antes de usar el sistema fuera de una demostración local.
+
 ## Qué se puede probar en la interfaz
 
 - **Login:** valida las credenciales contra Data y guarda el JWT en el navegador.
-- **Administrador/recepción:** crea cuentas y elige rol (Administrador, Entrenador o Socio), registra socios con un plan, busca por nombre con sugerencias y consulta/renueva membresías con sus días restantes.
-- **Entrenador:** busca y agrega socios a su cartera, y les asigna rutinas y planes de alimentación por fecha.
-- **Socio:** consulta su membresía y días restantes, entrenadores asignados, rutina y alimentación del día; registra peso, estatura y notas para su entrenador.
-- **Clases:** lista las clases con disciplina, horario y ocupación.
+- **Administrador/recepción:** crea cuentas y elige rol (administrador, entrenador o socio), registra socios con un plan y un nivel de acceso, busca por nombre con sugerencias y consulta/renueva membresías con sus días restantes. Cada alta o renovación registra automáticamente el pago calculado con el nivel de acceso. También puede desactivar cuentas (lo que cancela las membresías vigentes), administrar la cartera de cada entrenador, crear clases con horario y periodo de inscripción, y agregar socios con membresía vigente dentro de ese periodo. Al cerrar la inscripción, las clases dejan de aparecer en las listas activas, pero se conserva el historial.
+- **Entrenador:** busca y agrega socios a su cartera, asigna o modifica rutinas y planes de alimentación desde la agenda semanal de siete días, y registra afectaciones de sus socios asignados.
+- **Socio:** consulta su membresía, nivel de acceso y días restantes, entrenadores asignados y rutina y alimentación del día; registra peso, estatura y notas para su entrenador.
+- **Niveles de acceso:** Entrenamiento (pesas y cardio), Entrenamiento + piscina, y Acceso completo (incluye clases grupales). Se seleccionan aparte de la duración de la membresía. Los multiplicadores 1.00×, 1.40× y 1.80× son una propuesta de configuración para el proyecto, no tarifas verificadas de un gimnasio local.
+- **Clases:** lista las actividades con disciplina, horario y ocupación. Las clases, reservas, cuentas y perfiles se guardan en MySQL.
 - **Administración:** consulta reservas, reportes y listados disponibles.
-- **Reportes:** consulta cuatro endpoints y permite descargar los datos recibidos como CSV.
+- **Reportes:** consulta cinco endpoints, incluido el historial de pagos, y permite descargar los datos recibidos como CSV.
 
-Los permisos se validan en Business y las llamadas a Data requieren una credencial interna de servicio. Las tablas nuevas de asignaciones, rutinas y mediciones están en `database/04_training_portal.sql`. Al actualizar una base existente, aplica ese script una vez; los scripts de inicialización no se ejecutan automáticamente sobre un volumen ya creado. El estado detallado se encuentra en [docs/estado_proyecto.md](docs/estado_proyecto.md).
+Solo los entrenadores pueden registrar o consultar afectaciones de sus socios asignados. Los permisos se validan en Business y las llamadas a Data requieren una credencial interna de servicio. Para una base existente, aplica los scripts `database/04_training_portal.sql` hasta `database/10_spanish_cr_names.sql` una vez y en orden; los scripts de inicialización no se ejecutan automáticamente sobre un volumen ya creado. El estado detallado se encuentra en [docs/estado_proyecto.md](docs/estado_proyecto.md).
 
 ## Prueba de inicio de sesión por API
 
@@ -117,6 +126,7 @@ Invoke-RestMethod `
 ```
 
 Se puede importar [docs/postman_collection.json](docs/postman_collection.json) en Postman para probar las solicitudes de ejemplo.
+El contrato OpenAPI está en [docs/openapi.yaml](docs/openapi.yaml) y puede abrirse en Swagger Editor.
 
 ## Estructura principal
 

@@ -1,22 +1,27 @@
-# GymFlow Mobile — estado de preparación
+# GymFlow Mobile
 
-Esta carpeta contiene una **base de configuración**, no una aplicación móvil terminada.
+La app Android reutiliza las pantallas Angular de `Presentation`. La preferencia para mostrar avisos de membresía se guarda en el almacenamiento nativo de Capacitor Preferences.
 
-## Preparado
+## Preparar Android
 
-- Identificador/nombre de app de Capacitor.
-- Dependencias de Android para Capacitor.
-- Dependencias declaradas para Cámara, Geolocalización y Preferences.
-- Intención de reutilizar la API Business en `http://localhost:9090` durante el desarrollo local.
+Requiere Node.js 24, Android Studio y el Android SDK.
 
-## Pendiente antes de poder demostrarla como app
+```powershell
+Set-Location ..\Presentation
+npm install
+npm run build
 
-- Generar y mantener el proyecto nativo Android (`android/`).
-- Definir el proceso de build y sincronización con el artefacto Angular.
-- Implementar pantallas móviles de login, clases, reservas, membresía y perfil.
-- Reutilizar servicios y configurar una URL de API adecuada para emulador/dispositivo.
-- Implementar almacenamiento seguro de sesión y manejo de expiración JWT.
-- Implementar un flujo real de cámara/QR para check-in y/o lectura de ubicación.
-- Solicitar y manejar permisos de Android, errores y pruebas en dispositivo.
+Set-Location ..\mobile-app
+npm install
+npm run add:android
+npm run sync
+npm run android
+```
 
-Los paquetes declarados por sí solos no activan cámara, GPS ni persistencia segura. Consulte [estado_proyecto.md](../docs/estado_proyecto.md) para el plan general.
+`npm run add:android` se ejecuta una sola vez. Para las siguientes compilaciones, basta con `npm run sync`.
+
+## API en el emulador
+
+En un emulador Android, la app usa `http://10.0.2.2:4200/api`, que se conecta al puerto web de Docker y de ahí al backend. Asegúrate de tener la aplicación web levantada con `docker compose up -d`.
+
+`server.cleartext` está habilitado para desarrollo local con HTTP. No uses esta configuración para publicar una versión de producción; en producción configura HTTPS y la URL del servidor correspondiente.

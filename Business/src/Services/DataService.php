@@ -2,17 +2,22 @@
 namespace App\Services;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
 use Psr\Http\Message\ResponseInterface;
 
 class DataService {
     private Client $client;
-    public function __construct(string $baseUrl) {
-        $this->client = new Client([
+    public function __construct(string $baseUrl, ?HandlerStack $handler = null) {
+        $options = [
             'base_uri' => rtrim($baseUrl, '/') . '/',
             'timeout' => (float) ($_ENV['DATA_API_TIMEOUT'] ?? 5),
             'http_errors' => false,
             'headers' => ['X-GymFlow-Internal-Token' => $_ENV['DATA_API_TOKEN'] ?? 'replace-with-a-random-internal-token'],
-        ]);
+        ];
+        if ($handler !== null) {
+            $options['handler'] = $handler;
+        }
+        $this->client = new Client($options);
     }
     public function get(string $path): ResponseInterface {
         return $this->client->get($path);

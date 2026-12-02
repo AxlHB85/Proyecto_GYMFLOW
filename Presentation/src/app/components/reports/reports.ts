@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, WritableSignal } from '@angular/core';
 import { ApiService } from '../../shared/services/api.service';
+import { API_BASE_URL } from '../../shared/services/api-base-url';
 
 @Component({
   standalone: true,
@@ -32,7 +33,7 @@ export class Reports implements OnInit {
     this.load('payments', this.payments);
   }
   private load(report: string, target: WritableSignal<any[]>) {
-    fetch(`http://localhost:9090/api/reports/${report}`, {
+    fetch(`${API_BASE_URL}/reports/${report}`, {
       headers: { Authorization: `Bearer ${localStorage.getItem('gymflow_token') ?? ''}` }
     }).then(r => r.json()).then(r => target.set(r.data ?? []));
   }

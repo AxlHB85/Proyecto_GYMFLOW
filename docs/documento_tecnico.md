@@ -131,10 +131,12 @@ Para `members`, `trainers`, `plans`, `memberships`, `classes`, `payments`, `atte
 |---|---|---|
 | GET | `/api/reservations?page=1&pageSize=10` | Lista reservas |
 | GET | `/api/reservations/{id}` | Consulta una reserva |
-| POST | `/api/reservations` | Intenta crear una reserva con validaciones iniciales |
-| PUT | `/api/reservations/{id}` | Actualiza los campos de una reserva |
+| POST | `/api/reservations` | Crea una reserva si hay membresía vigente y cupo |
+| PUT | `/api/reservations/{id}` | Actualiza una reserva |
 
-Ejemplo de creación:
+El Administrador puede crear sesiones en **Socios y cuentas** con actividad, disciplina, entrenador, periodo de inscripción, inicio, fin y cupo; también puede agregar socios con membresía vigente a cada sesión dentro del periodo. La clase y la reserva se guardan en MySQL.
+
+Ejemplo de inscripción:
 
 ```json
 {"member_id":1,"class_id":2}
@@ -183,11 +185,12 @@ El modelo relacional está en [diagrama_er.md](./diagrama_er.md), y los `CREATE 
 
 Tablas:
 
-- `roles` y `users`: cuentas y roles asignados.
+- `roles` y `users`: cuentas, nombres y roles asignados.
 - `members` y `trainers`: perfiles vinculados a cuentas.
-- `plans` y `memberships`: planes comerciales e historial de vigencia.
-- `classes`: horario, entrenador, capacidad y contador de reservas.
+- `plans`, `facility_access_options` y `memberships`: planes, niveles de acceso e historial de vigencia.
+- `classes`: horario de la sesión, periodo de inscripción, entrenador, capacidad y contador de reservas.
 - `reservations`: relación socio-clase y estado de la reserva.
+- `member_conditions`: afectaciones registradas y consultables solo por el entrenador asignado.
 - `payments`: pagos asociados a socio y membresía.
 - `attendances`: check-in asociado a una reserva.
 
@@ -200,6 +203,15 @@ Docker monta `database/` como carpeta de inicialización de MySQL. El motor ejec
 1. `01_create_tables.sql`
 2. `02_seed_data.sql`
 3. `03_views_reports.sql`
+4. `04_training_portal.sql`
+5. `05_coach_membership_access.sql`
+6. `06_user_full_names.sql`
+7. `07_seed_demo_users.sql`
+8. `08_normalize_demo_names.sql`
+9. `09_class_registration_window.sql`
+10. `10_spanish_cr_names.sql`
+
+Los scripts `04` a `10` también deben ejecutarse manualmente y en orden al actualizar un volumen existente. El script `07` completa las cuentas de demostración hasta 3 administradores, 10 entrenadores y 37 socios; `10` aplica los nombres y etiquetas en español de Costa Rica.
 
 El volumen `gymflow_mysql` conserva los datos. `docker compose down` no lo borra. Si se necesita una base limpia, hay que eliminar explícitamente el volumen; esa operación borra los datos y debe hacerse solo con autorización y luego de confirmar que no se necesitan.
 

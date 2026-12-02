@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { HttpParams } from '@angular/common/http';
+import { API_BASE_URL } from './api-base-url';
 
 export interface ApiEnvelope<T = unknown> {
   success: boolean;
@@ -12,7 +13,7 @@ export interface ApiEnvelope<T = unknown> {
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  private readonly baseUrl = 'http://localhost:9090/api';
+  private readonly baseUrl = API_BASE_URL;
   constructor(private http: HttpClient) {}
   list<T>(resource: string) { return this.http.get<ApiEnvelope<T[]>>(`${this.baseUrl}/${resource}?page=1&pageSize=100`); }
   get<T>(resource: string, id: number) { return this.http.get<ApiEnvelope<T>>(`${this.baseUrl}/${resource}/${id}`); }

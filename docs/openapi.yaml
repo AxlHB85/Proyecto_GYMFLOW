@@ -1,0 +1,983 @@
+openapi: 3.1.0
+info:
+  title: GymFlow API
+  version: 1.0.0
+  description: Contrato HTTP para la API Business. Los datos se procesan a través de Data.
+servers:
+  - url: http://localhost:4200
+    description: Web local con proxy a Business
+  - url: http://localhost:9090
+    description: Business local
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getBusinessHealth
+      summary: Consultar el estado de la API
+      security: []
+      responses:
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          description: API disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Iniciar sesi?n
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Inicio de sesión correcto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /api/plans:
+    get:
+      operationId: listPlans
+      summary: Listar planes
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createPlan
+      summary: Crear plan
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+  /api/plans/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getPlan
+      summary: Consultar plan
+      security: []
+      responses:
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updatePlan
+      summary: Actualizar plan
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deletePlan
+      summary: Eliminar plan
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/members:
+    get:
+      operationId: listMembers
+      summary: Listar socios
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+    post:
+      operationId: createMember
+      summary: Crear socio
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /api/members/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getMember
+      summary: Consultar socio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateMember
+      summary: Actualizar socio
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteMember
+      summary: Eliminar socio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/accounts:
+    post:
+      operationId: createAccount
+      summary: Crear cuenta
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /api/memberships/renew:
+    post:
+      operationId: renewMembership
+      summary: Renovar membres?a
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /api/classes:
+    get:
+      operationId: listClasses
+      summary: Listar clases
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createClass
+      summary: Crear clase
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+  /api/classes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getClass
+      summary: Consultar clase
+      security: []
+      responses:
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateClass
+      summary: Actualizar clase
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteClass
+      summary: Eliminar clase
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/reservations:
+    get:
+      operationId: listReservations
+      summary: Listar reservas
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createReservation
+      summary: Crear reserva
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /api/reservations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getReservation
+      summary: Consultar reserva
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateReservation
+      summary: Actualizar reserva
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/overview:
+    get:
+      operationId: getMemberOverview
+      summary: Consultar el resumen del socio
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /api/me/assignments:
+    get:
+      operationId: listMemberAssignments
+      summary: Listar las asignaciones del socio
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/assignments/{id}/review:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      operationId: reviewAssignment
+      summary: Revisar una asignaci?n de entrenamiento
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /api/trainer/assignments:
+    get:
+      operationId: listTrainerAssignments
+      summary: Listar entrenador asignaciones
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createTrainerAssignment
+      summary: Crear entrenador asignaci?n
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainer/assignments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      operationId: updateTrainerAssignment
+      summary: Actualizar entrenador asignaci?n
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteTrainerAssignment
+      summary: Eliminar entrenador asignaci?n
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/admin/users/search:
+    get:
+      operationId: searchUsers
+      summary: Buscar usuarios
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/reports/{report}:
+    parameters:
+      - name: report
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [reservations, revenue, occupancy, memberships, payments]
+    get:
+      operationId: getReport
+      summary: Consultar un reporte
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+  /api/members/search:
+    get:
+      operationId: searchMembers
+      summary: Buscar socios
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainers:
+    get:
+      operationId: listTrainers
+      summary: Listar entrenadores
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createTrainer
+      summary: Crear entrenador
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getTrainer
+      summary: Consultar entrenador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateTrainer
+      summary: Actualizar entrenador
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteTrainer
+      summary: Eliminar entrenador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/memberships:
+    get:
+      operationId: listMemberships
+      summary: Listar membres?as
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createMembership
+      summary: Crear membres?a
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/memberships/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getMembership
+      summary: Consultar membres?a
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateMembership
+      summary: Actualizar membres?a
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteMembership
+      summary: Eliminar membres?a
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/facility_access_options:
+    get:
+      operationId: listFacilityAccessOptions
+      summary: Listar opciones de acceso al gimnasio
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createFacilityAccessOption
+      summary: Crear una opci?n de acceso al gimnasio
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/facility_access_options/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getFacilityAccessOption
+      summary: Consultar una opci?n de acceso al gimnasio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateFacilityAccessOption
+      summary: Actualizar una opci?n de acceso al gimnasio
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteFacilityAccessOption
+      summary: Eliminar una opci?n de acceso al gimnasio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/payments:
+    get:
+      operationId: listPayments
+      summary: Listar pagos
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createPayment
+      summary: Crear pago
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/payments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getPayment
+      summary: Consultar pago
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updatePayment
+      summary: Actualizar pago
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deletePayment
+      summary: Eliminar pago
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/attendances:
+    get:
+      operationId: listAttendances
+      summary: Listar asistencias
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createAttendance
+      summary: Crear asistencia
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/attendances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getAttendance
+      summary: Consultar asistencia
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateAttendance
+      summary: Actualizar asistencia
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteAttendance
+      summary: Eliminar asistencia
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/users:
+    get:
+      operationId: listUsers
+      summary: Listar usuarios
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: createUser
+      summary: Crear usuario
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: getUser
+      summary: Consultar usuario
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    put:
+      operationId: updateUser
+      summary: Actualizar usuario
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    delete:
+      operationId: deleteUser
+      summary: Eliminar usuario
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/users/{id}/role:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      operationId: updateUserRole
+      summary: Actualizar usuario rol
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+  /api/users/{id}/active:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    put:
+      operationId: updateUserStatus
+      summary: Actualizar usuario estado
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+        '403':
+          $ref: '#/components/responses/ApiError'
+  /api/trainer/clients:
+    get:
+      operationId: listTrainerClients
+      summary: Listar entrenador alumnos
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/pageSize'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: assignTrainerClient
+      summary: Asignar un socio al entrenador
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainer/clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    delete:
+      operationId: removeTrainerClient
+      summary: Desvincular un socio del entrenador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainer/clients/{id}/measurements:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: listTrainerClientMeasurements
+      summary: Consultar mediciones del socio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainer/clients/{id}/conditions:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: listTrainerClientConditions
+      summary: Consultar condiciones de salud del socio
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: addTrainerClientCondition
+      summary: Registrar una condici?n de salud del socio
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/trainer/member-search:
+    get:
+      operationId: searchTrainerMembers
+      summary: Buscar socios para el entrenador
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/measurements:
+    get:
+      operationId: listMyMeasurements
+      summary: Consultar mis mediciones
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+    post:
+      operationId: addMyMeasurement
+      summary: Registrar una medici?n personal
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '201':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/trainers/available:
+    get:
+      operationId: listAvailableTrainers
+      summary: Listar entrenadores disponibles
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/trainers/{id}/assign:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    post:
+      operationId: assignMyTrainer
+      summary: Asignar un entrenador a mi perfil
+      requestBody:
+        $ref: '#/components/requestBodies/JsonObject'
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/me/trainers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    delete:
+      operationId: removeMyTrainer
+      summary: Dejar de ser alumno del entrenador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/admin/trainers/{id}/clients:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: listAdminTrainerClients
+      summary: Consultar los socios de un entrenador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+  /api/admin/trainers/{trainerId}/clients/{memberId}:
+    parameters:
+      - name: trainerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: memberId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      operationId: removeAdminTrainerClient
+      summary: Desvincular un socio del entrenador como administrador
+      responses:
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '200':
+          $ref: '#/components/responses/ApiSuccess'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    pageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  requestBodies:
+    JsonObject:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+  responses:
+    ApiSuccess:
+      description: Solicitud procesada correctamente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+    ApiError:
+      description: Solicitud rechazada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+            user:
+              type: object
+              additionalProperties: true
+    ApiEnvelope:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data: {}
+        errors: {}
+        pagination: {}

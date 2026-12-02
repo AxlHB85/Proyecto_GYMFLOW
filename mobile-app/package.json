@@ -3,25 +3,21 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "ng build",
-    "sync": "npx cap sync android",
-    "android": "npx cap open android"
+    "build:web": "npm --prefix ../Presentation run build",
+    "add:android": "cap add android",
+    "sync": "npm run build:web && cap sync android",
+    "android": "cap open android"
   },
   "dependencies": {
-    "@angular/common": "^22.2.1",
-    "@angular/core": "^22.2.1",
-    "@angular/forms": "^22.2.1",
-    "@angular/platform-browser": "^22.2.1",
-    "@angular/router": "^22.2.1",
+    "@capacitor/core": "^8.6.0",
     "@capacitor/android": "^8.6.0",
-    "@capacitor/camera": "^8.0.0",
-    "@capacitor/geolocation": "^8.0.0",
-    "@capacitor/preferences": "^8.0.0",
-    "rxjs": "~7.8.2"
+    "@capacitor/preferences": "^8.0.0"
   },
   "devDependencies": {
-    "@angular/cli": "^22.2.1",
     "@capacitor/cli": "^8.6.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

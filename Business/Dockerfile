@@ -4,7 +4,7 @@ RUN a2enmod rewrite
 RUN apt-get update && apt-get install -y unzip libzip-dev git
 RUN docker-php-ext-install zip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY composer.json ./
+COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader
 COPY public ./public
 COPY src ./src

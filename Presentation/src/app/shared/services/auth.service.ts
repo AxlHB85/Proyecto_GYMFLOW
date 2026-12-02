@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
+import { API_BASE_URL } from './api-base-url';
 
 export interface LoginResponse {
   success: boolean;
@@ -17,7 +18,7 @@ export class AuthService {
   constructor(private http: HttpClient) {}
 
   login(username: string, password: string) {
-    return this.http.post<LoginResponse>('http://localhost:9090/api/auth/login', { username, password }).pipe(
+    return this.http.post<LoginResponse>(`${API_BASE_URL}/auth/login`, { username, password }).pipe(
       tap(response => {
         if (response.success) {
           this.token.set(response.data.accessToken);

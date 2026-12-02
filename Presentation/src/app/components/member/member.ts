@@ -8,6 +8,7 @@ import {
   TrainerInfo,
   TrainingAssignment
 } from '../../shared/services/api.service';
+import { DevicePreferencesService } from '../../shared/services/device-preferences.service';
 
 @Component({
   standalone: true,
@@ -35,6 +36,28 @@ import {
           <strong>Advertencia: no tienes una membresía vigente.</strong>
           <span>Tu acceso a los servicios del gimnasio está inactivo. Consulta en recepción para renovar o activar tu membresía.</span>
         </div>
+      }
+
+      <section class="panel reminder-panel">
+        <label class="reminder-setting">
+          <input type="checkbox" [checked]="remindersEnabled()" [disabled]="savingReminderPreference()"
+            (change)="saveReminderPreference($event)">
+          <span>Mostrar recordatorios de membresía en este dispositivo</span>
+        </label>
+        <small>Esta preferencia se guarda localmente en el dispositivo.</small>
+        @if (preferenceError()) { <p class="error" role="alert">{{ preferenceError() }}</p> }
+      </section>
+
+      @if (remindersEnabled() && overview()?.notifications?.length) {
+        <section class="panel" aria-labelledby="member-notifications-title">
+          <p class="eyebrow">AVISOS</p>
+          <h2 id="member-notifications-title">Recordatorios</h2>
+          <ul class="notification-list">
+            @for (notification of overview()?.notifications ?? []; track $index) {
+              <li><strong>{{ notification.title }}</strong><span>{{ notification.message }}</span></li>
+            }
+          </ul>
+        </section>
       }
 
       <section class="panel">
@@ -140,6 +163,13 @@ import {
     .membership-warning { display: grid; gap: 5px; padding: 14px 17px; border: 1px solid rgba(255,119,119,.4); border-radius: 12px; background: rgba(255,119,119,.09); color: #ffb0b0; font-size: .84rem; }
     .membership-warning strong { color: var(--danger); }
     .panel { padding: clamp(18px, 3vw, 26px); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+    .reminder-panel { display: grid; gap: 7px; }
+    .reminder-setting { display: flex; align-items: center; gap: 10px; }
+    .reminder-setting input { width: 18px; min-height: 18px; accent-color: var(--primary); }
+    .reminder-panel small { color: var(--muted); }
+    .notification-list { display: grid; gap: 10px; padding-left: 20px; }
+    .notification-list li { padding-left: 4px; }
+    .notification-list span { display: block; margin-top: 3px; color: var(--muted); }
     .section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; margin-bottom: 20px; }
     .section-heading h2 { margin: 0; color: var(--text); }
     .today { color: var(--muted); font-size: .78rem; }
@@ -185,6 +215,7 @@ import {
 })
 export class Member implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly devicePreferences = inject(DevicePreferencesService);
   readonly overview = signal<MemberOverview | null>(null);
   readonly measurements = signal<Measurement[]>([]);
   readonly loadingOverview = signal(true);
@@ -197,6 +228,9 @@ export class Member implements OnInit {
   readonly overviewError = signal('');
   readonly measurementError = signal('');
   readonly measurementNotice = signal('');
+  readonly remindersEnabled = signal(true);
+  readonly savingReminderPreference = signal(false);
+  readonly preferenceError = signal('');
   measurement: MeasurementInput = { weight_kg: null, height_cm: null, notes: '' };
   selectedTrainerId = 0;
   ngOnInit(): void {
@@ -204,6 +238,29 @@ export class Member implements OnInit {
     this.loadAssignments();
     this.loadMeasurements();
     this.loadAvailableTrainers();
+    void this.loadReminderPreference();
+  }
+
+  async saveReminderPreference(event: Event): Promise<void> {
+    const enabled = (event.target as HTMLInputElement).checked;
+    this.savingReminderPreference.set(true);
+    this.preferenceError.set('');
+    try {
+      await this.devicePreferences.setMembershipRemindersEnabled(enabled);
+      this.remindersEnabled.set(enabled);
+    } catch {
+      this.preferenceError.set('No se pudo guardar la preferencia en este dispositivo.');
+    } finally {
+      this.savingReminderPreference.set(false);
+    }
+  }
+
+  private async loadReminderPreference(): Promise<void> {
+    try {
+      this.remindersEnabled.set(await this.devicePreferences.membershipRemindersEnabled());
+    } catch {
+      this.preferenceError.set('No se pudo leer la preferencia guardada en este dispositivo.');
+    }
   }
 
   reviewAssignment(id: number, status: 'accepted' | 'rejected' | 'change_requested'): void {
